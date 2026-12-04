@@ -15,8 +15,11 @@ import com.google.devtools.ksp.symbol.KSFunctionDeclaration
 import com.google.devtools.ksp.symbol.KSPropertyDeclaration
 import com.google.devtools.ksp.symbol.KSType
 import com.google.devtools.ksp.symbol.KSValueParameter
+import com.google.devtools.ksp.symbol.KSDynamicReference
+import com.google.devtools.ksp.symbol.KSTypeReference
+import com.google.devtools.ksp.symbol.KSNode
 import com.google.devtools.ksp.symbol.Modifier
-import com.google.devtools.ksp.validate
+import com.google.devtools.ksp.visitor.KSValidateVisitor
 import com.squareup.kotlinpoet.ANY
 import com.squareup.kotlinpoet.AnnotationSpec
 import com.squareup.kotlinpoet.ClassName
@@ -46,6 +49,12 @@ import kotlin.reflect.KClass
 public class KProxyableProcessor(
 	private val environment: SymbolProcessorEnvironment,
 ) : SymbolProcessor {
+    // KSP2 reports JS dynamic as an error type. It is valid syntax, not a
+    // declaration awaiting another processing round; validate every other type normally.
+    private val validator = object : KSValidateVisitor({ _, _ -> true }) {
+        override fun visitTypeReference(typeReference: KSTypeReference, data: KSNode?): Boolean =
+            typeReference.element is KSDynamicReference || super.visitTypeReference(typeReference, data)
+    }
 
 	private var processingTest = false
     private val genericCounts = mutableMapOf<ClassName, Int>()
@@ -84,7 +93,7 @@ public class KProxyableProcessor(
 			.filterIsInstance<KSClassDeclaration>()
 			.toList()
 
-		val (valid, invalid) = targetSymbols.partition { it.validate() }
+		val (valid, invalid) = targetSymbols.partition { it.accept(validator, null) }
 
 		valid.forEach { classDeclaration ->
 			if (classDeclaration.classKind != ClassKind.INTERFACE) {

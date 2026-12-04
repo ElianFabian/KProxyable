@@ -48,17 +48,36 @@ jobs:
             export CHROME_BIN="$(command -v google-chrome)"
           fi
           ./gradlew ${{ matrix.tasks }} --continue --no-configuration-cache \
-            -Pkproxyable.matrix=true -Pkotlin.native.disableCompilerDaemon=true
+            -Pkproxyable.matrix=true -Pkproxyable.prototype=true -Pprototype.linux=true \
+            -Pkotlin.native.disableCompilerDaemon=true
 
       - name: Run tests (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: .\gradlew.bat ${{ matrix.tasks }} --continue --no-configuration-cache '-Pkproxyable.matrix=true'
+        run: .\gradlew.bat ${{ matrix.tasks }} --continue --no-configuration-cache '-Pkproxyable.matrix=true' '-Pkproxyable.prototype=true' '-Pkotlin.native.disableCompilerDaemon=true'
+
+      - name: Verify optimized Native proxy contracts
+        if: runner.os != 'macOS'
+        shell: pwsh
+        run: |
+          $nativeTarget = if ($env:RUNNER_OS -eq 'Windows') { 'mingwX64' } else { 'linuxX64' }
+          $gradleArgs = @('-Pkproxyable.matrix=true', '-Pkproxyable.prototype=true', '-Pprototype.optimized=true', '-Pkotlin.native.disableCompilerDaemon=true')
+          if ($env:RUNNER_OS -eq 'Linux') { $gradleArgs += '-Pprototype.linux=true' }
+          if ($env:RUNNER_OS -eq 'Windows') {
+            .\gradlew.bat @gradleArgs ":prototype-tests:${nativeTarget}OptimizedTest" --no-configuration-cache
+          } else {
+            ./gradlew @gradleArgs ":prototype-tests:${nativeTarget}OptimizedTest" --no-configuration-cache
+          }
 
       - name: Verify extension property diagnostic
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./scratch/test_extension_property_diagnostic.ps1
+
+      - name: Verify compiler protocol diagnostics
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./prototype/verify-diagnostics.ps1
 
       - name: Verify external consumer dependency versions
         if: runner.os == 'Windows'

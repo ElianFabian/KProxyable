@@ -14,6 +14,12 @@ version = Properties().apply {
 providers.gradleProperty("integrationBuildRoot").orNull?.let { base ->
     allprojects { layout.buildDirectory.set(file(base).resolve(project.name)) }
 }
+allprojects {
+    tasks.withType<org.gradle.api.tasks.testing.AbstractTestTask>().configureEach {
+        outputs.upToDateWhen { false }
+        outputs.cacheIf { false }
+    }
+}
 rootProject.plugins.withType<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin> {
     rootProject.the<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension>().apply {
         yarnLockMismatchReport = org.jetbrains.kotlin.gradle.targets.js.yarn.YarnLockMismatchReport.NONE

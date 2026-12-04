@@ -84,6 +84,11 @@ Compiler artifacts are separate for each exact compiler version:
 | 2.3.21 | 2.3.15 |
 | 2.4.21 | 2.3.15 |
 
+The matrix uses KSP2 (`ksp.useKSP2=true` in `gradle.properties`). Kotlin 2.0.21
+is also verified with KSP1, including registry discovery and consumption without
+KSP. The 2.0.0 pairing uses the newer KSP2 engine and emits KSP's version warning;
+the listed combination is tested, rather than a promise about older KSP APIs.
+
 The Gradle plugin selects
 `io.github.elianfabian:kproxyable-compiler-plugin-kotlin-<exact-version>:2.1.0`.
 Unlisted compiler versions fail during configuration. This is a finite supported
@@ -143,6 +148,8 @@ Portal.
 Each driver invocation uses isolated output directories under
 `build/direct-integration-workspaces`, and disables the Native compiler daemon.
 This avoids deleting KLIBs retained by another compiler process on Windows.
+Integration test tasks run in every mode; their test results are neither reused
+as up-to-date outputs nor restored from the build cache.
 
 The CI integration workflow runs the six compilers on Windows, Linux and macOS,
 including macOS and iOS Simulator execution on Apple hosts. Publication depends

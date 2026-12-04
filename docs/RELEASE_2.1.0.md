@@ -23,6 +23,8 @@
   newer KSP versions. Preserve user annotations with matching short names.
 - Preserve Kotlin 2.0.0 Wasm browser compatibility by declaring the runtime's
   minimum stdlib dependency explicitly.
+- Generate proxies for JavaScript `dynamic` signatures with KSP2 instead of
+  incorrectly deferring them as unresolved types.
 - Avoid copying a wrapper's JVM name or API annotations onto its generated helper.
 - Load release metadata as UTF-8 so developer names remain correct in generated
   publication metadata.
