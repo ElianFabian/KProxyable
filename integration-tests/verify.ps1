@@ -51,7 +51,9 @@ foreach ($sdk in $KotlinVersion) {
     if (!$ksp.ContainsKey($sdk)) { throw "No tested KSP pairing for $sdk" }
     Gradle "publish-compiler-$sdk" (@('-p', (Join-Path $root 'kproxyable-compiler-plugin'), "-Pkproxyable.compiler.kotlinVersion=$sdk") + $publicationArgs + 'publishAllPublicationsToIntegrationRepository')
     $workspace = Join-Path $root "build/direct-integration-workspaces/$sdk-$([guid]::NewGuid().ToString('N'))"
-    $common = @('-p', $PSScriptRoot, "-PkotlinVersion=$sdk", "-PkspVersion=$($ksp[$sdk])", "-PintegrationRepository=$repository", "-PintegrationBuildRoot=$workspace", '-Pkotlin.native.disableCompilerDaemon=true', '--refresh-dependencies')
+    # Reuse immutable remote plugins between rounds. The fixture repository is file-based:
+    # Gradle reads its republished artifacts directly, without refreshing remote dependencies.
+    $common = @('-p', $PSScriptRoot, "-PkotlinVersion=$sdk", "-PkspVersion=$($ksp[$sdk])", "-PintegrationRepository=$repository", "-PintegrationBuildRoot=$workspace", '-Pkotlin.native.disableCompilerDaemon=true')
     # Each SDK has its own outputs; mode switches deliberately run without clean to test removal of stale registries.
     Gradle "$sdk-clean" ($common + 'clean')
     foreach ($round in @('false', 'true', 'false-again')) {
@@ -129,7 +131,7 @@ fun expose(handler: ProxyHandler): Service = fixture.library.$bridge<Service>(ha
         )) {
             $log = Join-Path $reports "$sdk-$($case.Name).log"
             [string[]] $caseArguments = $case.Arguments
-            & $wrapper -p (Join-Path $PSScriptRoot 'guard') "-PintegrationRepository=$repository" @caseArguments --refresh-dependencies --no-configuration-cache --console=plain *> $log
+            & $wrapper -p (Join-Path $PSScriptRoot 'guard') "-PintegrationRepository=$repository" @caseArguments --no-configuration-cache --console=plain *> $log
             if ($LASTEXITCODE -eq 0 -or (Get-Content $log -Raw) -notmatch [regex]::Escape($case.Expected)) { throw "Expected guard not found for $($case.Name); see $log" }
             $global:LASTEXITCODE = 0
             Write-Host "PASS $($case.Name) rejected before compiler plugin loading"
