@@ -1,9 +1,6 @@
 name: Direct proxy integration
 
 on:
-  push:
-    branches: [main, codex/direct-proxy-compiler-prototype]
-  pull_request:
   workflow_dispatch:
   workflow_call:
 
