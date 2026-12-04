@@ -40,6 +40,10 @@ kotlin {
 	mingwX64()
 
 	sourceSets {
+        // Keep the published minimum at 2.0.0. A transitive 2.0.21 stdlib can
+        // break Kotlin 2.0.0's experimental Wasm browser interop even though
+        // the runtime itself uses no newer standard-library API.
+        commonMain.dependencies { implementation(kotlin("stdlib", "2.0.0")) }
 		val nonJvmMain by creating {
 			dependsOn(commonMain.get())
 		}

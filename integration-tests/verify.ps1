@@ -95,6 +95,9 @@ fun expose(handler: ProxyHandler): Service = fixture.library.$bridge<Service>(ha
         $log = Join-Path $reports "$sdk-hidden-bridge.log"
         & $wrapper @common '-Pregistries=false' "-PnegativeSource=$negative" :without-ksp:compileKotlinJvm --no-configuration-cache --console=plain *> $log
         if ($LASTEXITCODE -eq 0 -or (Get-Content $log -Raw) -notmatch "Unresolved reference.*$bridge") { throw "Hidden bridge source-resolution check failed; see $log" }
+        # A rejected source call is success for this negative test. Do not leak
+        # Gradle's expected nonzero status into the calling shell or CI runner.
+        $global:LASTEXITCODE = 0
         Write-Host "PASS Kotlin $sdk : exported bridge hidden from Kotlin source"
     }
 }

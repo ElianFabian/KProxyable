@@ -89,6 +89,9 @@ The Gradle plugin selects
 Unlisted compiler versions fail during configuration. This is a finite supported
 set, not a promise about every version between the entries or future releases.
 The regular registry API does not acquire this compiler-plugin dependency.
+The runtime declares a minimum stdlib dependency of 2.0.0 so a 2.0.0 consumer
+does not silently receive newer experimental Wasm interop code. Consumers on
+newer Kotlin versions still select their newer standard library normally.
 
 Compiler API differences live in build-selected adapters for declaration lookup,
 parameters, constants, annotations, copying and registrar APIs. There is no
