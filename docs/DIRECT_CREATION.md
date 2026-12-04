@@ -93,11 +93,16 @@ The runtime declares a minimum stdlib dependency of 2.0.0 so a 2.0.0 consumer
 does not silently receive newer experimental Wasm interop code. Consumers on
 newer Kotlin versions still select their newer standard library normally.
 
+Use the compiler bundled with the matching Kotlin Gradle plugin version.
+`compilerVersion` overrides, differing `kotlin.native.version` overrides and
+custom `kotlin.native.home` distributions are rejected. A mixed-version probe
+(KGP 2.4.21, JVM compiler 2.3.21, Native 2.4.21) exposed scripting class-loading
+and Native registrar ABI failures; it is not part of the supported contract.
+
 Compiler API differences live in build-selected adapters for declaration lookup,
 parameters, constants, annotations, copying and registrar APIs. There is no
-runtime ABI probing. A compiler-version override and a Native distribution
-override are selected separately; supported compiler versions must match the
-artifact loaded by each backend.
+runtime ABI probing. The selected artifact matches the bundled compiler in each
+supported configuration.
 
 ## Binary protocol
 
@@ -135,6 +140,9 @@ registries disabled, enabled and disabled again without cleaning between modes.
 It checks XML results for failures, errors and skipped tests, and checks generated
 outputs for stale registries. It does not publish to Maven Central or the Plugin
 Portal.
+Each driver invocation uses isolated output directories under
+`build/direct-integration-workspaces`, and disables the Native compiler daemon.
+This avoids deleting KLIBs retained by another compiler process on Windows.
 
 The CI integration workflow runs the six compilers on Windows, Linux and macOS,
 including macOS and iOS Simulator execution on Apple hosts. Publication depends
@@ -173,6 +181,14 @@ advantage over the registry. Bytecode inspection confirms that the direct API
 and explicit constructor have identical instruction sequences; the registry path
 still calls `KProxyFactory.createProxy`, which the JVM can optimize. The concrete
 benefit established here is removing the lookup from the emitted call site.
+
+For the Kotlin 2.0.21 fixture library, the JVM JAR measured 29,218 bytes without
+registries and 31,460 bytes with registries (2,242 bytes, about 7.1% of the latter).
+The shared class entries were byte-for-byte identical; the additions were the
+module registry, its service breadcrumb and archive directories. Both modes used
+the compiler plugin and included its inline helpers. This measures the registry
+generation option, not the net size difference from a legacy library without
+the compiler plugin or an optimized application binary.
 
 ## Migration from the prototype
 

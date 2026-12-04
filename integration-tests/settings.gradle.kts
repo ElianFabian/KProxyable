@@ -1,7 +1,9 @@
 pluginManagement {
     val sdk = providers.gradleProperty("kotlinVersion").orElse("2.4.21").get()
     val kspVersion = providers.gradleProperty("kspVersion").orElse("2.3.15").get()
-    val release = providers.gradleProperty("kproxyableVersion").orElse("2.1.0").get()
+    val release = providers.gradleProperty("kproxyableVersion").orElse(
+        file("../gradle.metadata.properties").readLines().single { it.startsWith("version=") }.substringAfter('=').trim()
+    ).get()
     repositories {
         maven { url = uri(providers.gradleProperty("integrationRepository").orElse("../build/integration-repository").get()) }
         gradlePluginPortal(); mavenCentral()

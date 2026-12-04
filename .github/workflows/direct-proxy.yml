@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: direct-proxy-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   integration:
     name: Kotlin ${{ matrix.kotlin }} / ${{ matrix.os }}
@@ -18,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         kotlin: ['2.0.0', '2.0.21', '2.1.21', '2.2.21', '2.3.21', '2.4.21']
     steps:
       - uses: actions/checkout@v4
@@ -45,6 +49,37 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: direct-${{ matrix.kotlin }}-${{ matrix.os }}
+          path: build/direct-integration-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+  apple:
+    name: Kotlin ${{ matrix.kotlin }} / Apple
+    runs-on: macos-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      # Avoid exhausting the macOS ARM64 runner pool and timing out in its queue.
+      max-parallel: 2
+      matrix:
+        kotlin: ['2.0.0', '2.0.21', '2.1.21', '2.2.21', '2.3.21', '2.4.21']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare wrapper
+        run: chmod +x gradlew
+      - name: Verify published artifacts on macOS and iOS Simulator
+        shell: pwsh
+        run: ./integration-tests/verify.ps1 -KotlinVersion '${{ matrix.kotlin }}'
+      - name: Upload integration results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: direct-${{ matrix.kotlin }}-apple
           path: build/direct-integration-results/
           if-no-files-found: warn
           retention-days: 14

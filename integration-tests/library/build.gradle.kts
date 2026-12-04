@@ -26,7 +26,7 @@ kotlin {
         host == "Mac OS X" -> { macosArm64(); iosSimulatorArm64() }
     }
     sourceSets {
-        commonMain.dependencies { api("io.github.elianfabian:kproxyable-runtime:${providers.gradleProperty("kproxyableVersion").orElse("2.1.0").get()}") }
+        commonMain.dependencies { api("io.github.elianfabian:kproxyable-runtime:${providers.gradleProperty("kproxyableVersion").orElse(rootProject.version.toString()).get()}") }
         commonTest.dependencies { implementation(kotlin("test")) }
 
     }

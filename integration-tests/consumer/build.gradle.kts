@@ -25,8 +25,10 @@ kotlin {
             } else implementation(project(":library"))
         }
         commonTest.dependencies { implementation(kotlin("test")) }
-        if (registries.get()) {
+        if (registries.get() || providers.gradleProperty("forceRegistryDeclaration").orNull == "true") {
             commonMain.get().kotlin.srcDir("src/withRegistry/kotlin")
+        }
+        if (registries.get()) {
             commonTest.get().kotlin.srcDir("src/withRegistryTest/kotlin")
         }
     }

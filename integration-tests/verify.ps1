@@ -15,7 +15,12 @@ function Gradle([string] $Label, [string[]] $Arguments) {
     $log = Join-Path $reports "$Label.log"
     & $wrapper @Arguments --no-configuration-cache --console=plain *> $log
     if ($LASTEXITCODE -ne 0) {
-        Get-Content $log -Tail 100 | Write-Host
+        $tail = Get-Content $log -Tail 100
+        $tail | Write-Host
+        if ($env:GITHUB_ACTIONS -eq 'true') {
+            $diagnostic = ($tail -join "`n").Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Host "::error::$diagnostic"
+        }
         throw "$Label failed; see $log"
     }
 }
@@ -45,7 +50,8 @@ if (!$JvmOnly) {
 foreach ($sdk in $KotlinVersion) {
     if (!$ksp.ContainsKey($sdk)) { throw "No tested KSP pairing for $sdk" }
     Gradle "publish-compiler-$sdk" (@('-p', (Join-Path $root 'kproxyable-compiler-plugin'), "-Pkproxyable.compiler.kotlinVersion=$sdk") + $publicationArgs + 'publishAllPublicationsToIntegrationRepository')
-    $common = @('-p', $PSScriptRoot, "-PkotlinVersion=$sdk", "-PkspVersion=$($ksp[$sdk])", "-PintegrationRepository=$repository", '--refresh-dependencies')
+    $workspace = Join-Path $root "build/direct-integration-workspaces/$sdk-$([guid]::NewGuid().ToString('N'))"
+    $common = @('-p', $PSScriptRoot, "-PkotlinVersion=$sdk", "-PkspVersion=$($ksp[$sdk])", "-PintegrationRepository=$repository", "-PintegrationBuildRoot=$workspace", '-Pkotlin.native.disableCompilerDaemon=true', '--refresh-dependencies')
     # Each SDK has its own outputs; mode switches deliberately run without clean to test removal of stale registries.
     Gradle "$sdk-clean" ($common + 'clean')
     foreach ($round in @('false', 'true', 'false-again')) {
@@ -54,20 +60,23 @@ foreach ($sdk in $KotlinVersion) {
         $tasks = foreach ($module in @('consumer', 'without-ksp')) { foreach ($target in $targets) { ":${module}:${target}Test" } }
         Gradle "$sdk-test-$round" ($common + @("-Pregistries=$mode", '-PusePublishedLibrary=true') + $tasks)
         foreach ($module in @('library', 'consumer')) {
-            $generated = Join-Path $PSScriptRoot "$module/build/generated/ksp"
+            $generated = Join-Path $workspace "$module/generated/ksp"
             $registryFiles = @(Get-ChildItem $generated -Recurse -File | Where-Object { $_.Name -match '^KProxyRegistry_|^Registry\.kt$' -or $_.FullName -match 'META-INF[\\/]services' })
             if ($mode -eq 'false' -and $registryFiles.Count) { throw "Unexpected registry outputs in $module : $($registryFiles.FullName -join ', ')" }
         }
         $destination = Join-Path $reports "$sdk-$round"
         New-Item -ItemType Directory -Force $destination | Out-Null
-        $sizes = foreach ($artifact in Get-ChildItem (Join-Path $PSScriptRoot 'library/build/libs') -File) {
+        $artifacts = Join-Path $destination 'artifacts'
+        New-Item -ItemType Directory -Force $artifacts | Out-Null
+        $sizes = foreach ($artifact in Get-ChildItem (Join-Path $repository 'fixture') -Recurse -File | Where-Object { $_.Directory.Name -eq "1.0-$sdk" -and $_.Extension -in @('.jar', '.klib') -and $_.Name -notmatch '-sources\.jar$' }) {
+            Copy-Item $artifact.FullName $artifacts
             [pscustomobject]@{ name = $artifact.Name; bytes = $artifact.Length }
         }
         $sizes | ConvertTo-Json | Set-Content (Join-Path $destination 'library-artifact-sizes.json') -Encoding utf8
         $executed = 0
         foreach ($module in @('consumer', 'without-ksp')) {
             foreach ($target in $targets) {
-                $xml = @(Get-ChildItem (Join-Path $PSScriptRoot "$module/build/test-results/${target}Test") -Filter 'TEST-*.xml' -ErrorAction SilentlyContinue)
+                $xml = @(Get-ChildItem (Join-Path $workspace "$module/test-results/${target}Test") -Filter 'TEST-*.xml' -ErrorAction SilentlyContinue)
                 if (!$xml.Count) { throw "Missing results for $sdk/$module/$target" }
                 foreach ($file in $xml) {
                     [xml] $result = Get-Content $file.FullName -Raw
@@ -80,7 +89,7 @@ foreach ($sdk in $KotlinVersion) {
         Write-Host "PASS Kotlin $sdk, registries=$mode : $executed executions"
     }
     if (!$sdk.StartsWith('2.0.')) {
-        $libraryClass = Join-Path $PSScriptRoot 'library/build/classes/kotlin/jvm/main/fixture/library/ServicesKt.class'
+        $libraryClass = Join-Path $workspace 'library/classes/kotlin/jvm/main/fixture/library/ServicesKt.class'
         $bytes = [System.Text.Encoding]::Latin1.GetString([System.IO.File]::ReadAllBytes($libraryClass))
         $bridge = [regex]::Match($bytes, '__kproxy_v1_intercepted_[a-f0-9]{64}').Value
         if (!$bridge) { throw 'No exported bridge found in the producer class' }
@@ -99,5 +108,31 @@ fun expose(handler: ProxyHandler): Service = fixture.library.$bridge<Service>(ha
         # Gradle's expected nonzero status into the calling shell or CI runner.
         $global:LASTEXITCODE = 0
         Write-Host "PASS Kotlin $sdk : exported bridge hidden from Kotlin source"
+    }
+    foreach ($case in @(
+        @{ Name = 'missing-compiler'; Arguments = @('-PdisableCompiler=true', ':without-ksp:compileTestKotlinJvm'); Expected = 'KProxyable direct creation requires' },
+        @{ Name = 'disabled-registry'; Arguments = @('-PforceRegistryDeclaration=true', ':consumer:compileKotlinJvm'); Expected = '@KProxyRegistry requires generateRegistries=true' }
+    )) {
+        $log = Join-Path $reports "$sdk-$($case.Name).log"
+        [string[]] $caseArguments = $case.Arguments
+        & $wrapper @common '-Pregistries=false' '-PusePublishedLibrary=true' @caseArguments --no-configuration-cache --console=plain *> $log
+        if ($LASTEXITCODE -eq 0 -or (Get-Content $log -Raw) -notmatch [regex]::Escape($case.Expected)) { throw "Expected diagnostic not found for $($case.Name); see $log" }
+        $global:LASTEXITCODE = 0
+        Write-Host "PASS Kotlin $sdk : $($case.Name) rejected with the expected diagnostic"
+    }
+    if ($sdk -eq '2.4.21') {
+        $native = if ($IsWindows) { 'MingwX64' } elseif ($IsMacOS) { 'MacosArm64' } else { 'LinuxX64' }
+        foreach ($case in @(
+            @{ Name = 'unsupported-version'; Arguments = @('-PkotlinVersion=2.2.10', 'help'); Expected = 'Kotlin compiler 2.2.10 is not supported' },
+            @{ Name = 'compiler-override'; Arguments = @('-PcompilerVersionOverride=2.3.21', 'compileKotlinJvm'); Expected = 'compiler version overrides are not supported' },
+            @{ Name = 'native-override'; Arguments = @('-Pkotlin.native.version=2.3.21', "compileKotlin$native"); Expected = 'compiler version overrides are not supported' }
+        )) {
+            $log = Join-Path $reports "$sdk-$($case.Name).log"
+            [string[]] $caseArguments = $case.Arguments
+            & $wrapper -p (Join-Path $PSScriptRoot 'guard') "-PintegrationRepository=$repository" @caseArguments --refresh-dependencies --no-configuration-cache --console=plain *> $log
+            if ($LASTEXITCODE -eq 0 -or (Get-Content $log -Raw) -notmatch [regex]::Escape($case.Expected)) { throw "Expected guard not found for $($case.Name); see $log" }
+            $global:LASTEXITCODE = 0
+            Write-Host "PASS $($case.Name) rejected before compiler plugin loading"
+        }
     }
 }

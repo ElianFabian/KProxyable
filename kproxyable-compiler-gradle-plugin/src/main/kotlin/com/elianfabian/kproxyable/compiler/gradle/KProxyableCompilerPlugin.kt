@@ -12,14 +12,16 @@ class KProxyableCompilerPlugin : KotlinCompilerPluginSupportPlugin {
     override fun apply(target: Project) {
         project = target
         target.plugins.withId("org.jetbrains.kotlin.multiplatform") {
-            requireSupported(compilerVersion())
+            // Reading compilerVersion finalizes that KGP property. Leave the DSL
+            // configurable until a concrete compilation selects its artifact.
+            requireSupported(target.getKotlinPluginVersion())
             target.extensions.getByType(KotlinMultiplatformExtension::class.java).apply {
                 compilerOptions.optIn.addAll(MARKERS)
                 sourceSets.getByName("commonMain").dependencies { implementation(runtimeDependency()) }
             }
         }
         target.plugins.withId("org.jetbrains.kotlin.jvm") {
-            requireSupported(compilerVersion())
+            requireSupported(target.getKotlinPluginVersion())
             target.extensions.getByType(KotlinJvmProjectExtension::class.java).compilerOptions.optIn.addAll(MARKERS)
             target.dependencies.add("implementation", runtimeDependency())
         }
@@ -47,12 +49,24 @@ class KProxyableCompilerPlugin : KotlinCompilerPluginSupportPlugin {
     }
     private fun nativeVersion(): String = project.providers.gradleProperty("kotlin.native.version").orNull
         ?: project.getKotlinPluginVersion()
+    private fun requireBundledCompiler(native: Boolean = false): String {
+        val bundled = project.getKotlinPluginVersion()
+        val actual = if (native) nativeVersion() else compilerVersion()
+        requireSupported(bundled)
+        require(actual == bundled) {
+            "KProxyable compiler: compiler version overrides are not supported ($actual with Kotlin Gradle plugin $bundled); use its bundled compiler."
+        }
+        if (native) require(project.providers.gradleProperty("kotlin.native.home").orNull == null) {
+            "KProxyable compiler: custom kotlin.native.home distributions are not supported; use the bundled Native compiler."
+        }
+        return actual
+    }
     private fun requireSupported(version: String) {
         require(version in SUPPORTED) { "KProxyable compiler: Kotlin compiler $version is not supported; supported: ${SUPPORTED.joinToString()}" }
     }
     override fun isApplicable(kotlinCompilation: KotlinCompilation<*>): Boolean {
         if (kotlinCompilation.target.platformType == KotlinPlatformType.common) return false
-        requireSupported(if (kotlinCompilation.target.platformType == KotlinPlatformType.native) nativeVersion() else compilerVersion())
+        requireBundledCompiler(kotlinCompilation.target.platformType == KotlinPlatformType.native)
         return true
     }
     override fun getCompilerPluginId(): String = "com.elianfabian.kproxyable.prototype"
@@ -60,8 +74,8 @@ class KProxyableCompilerPlugin : KotlinCompilerPluginSupportPlugin {
         requireSupported(version)
         return SubpluginArtifact(Release.GROUP, "kproxyable-compiler-plugin-kotlin-$version", Release.VERSION)
     }
-    override fun getPluginArtifact(): SubpluginArtifact = artifact(compilerVersion())
-    override fun getPluginArtifactForNative(): SubpluginArtifact = artifact(nativeVersion())
+    override fun getPluginArtifact(): SubpluginArtifact = artifact(requireBundledCompiler())
+    override fun getPluginArtifactForNative(): SubpluginArtifact = artifact(requireBundledCompiler(native = true))
     override fun applyToCompilation(kotlinCompilation: KotlinCompilation<*>): Provider<List<SubpluginOption>> {
         kotlinCompilation.compilerOptions.options.optIn.addAll(MARKERS)
         return project.provider { emptyList() }

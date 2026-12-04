@@ -97,7 +97,7 @@ jobs:
       - name: Publish to Maven Central and Gradle Portal
         # Publish only after every test job succeeds; publication credentials stay in this job.
         run: |
-          ./gradlew publishAllPublicationsToMavenCentralRepository :kproxyable-gradle-plugin:publishPlugins --no-configuration-cache
+          ./gradlew publishAllPublicationsToMavenCentralRepository :kproxyable-gradle-plugin:publishPlugins -PSONATYPE_AUTOMATIC_RELEASE=true --no-configuration-cache
           ./gradlew -p kproxyable-compiler-gradle-plugin publishPlugins --no-configuration-cache
           for kotlin in 2.0.0 2.0.21 2.1.21 2.2.21 2.3.21 2.4.21; do
             ./gradlew -p kproxyable-compiler-plugin "-Pkproxyable.compiler.kotlinVersion=$kotlin" publishAllPublicationsToMavenCentralRepository --no-configuration-cache

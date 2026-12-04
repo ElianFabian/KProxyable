@@ -1,7 +1,8 @@
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
-    id("io.github.elianfabian.kproxyable.compiler")
+    id("io.github.elianfabian.kproxyable.compiler") apply false
 }
+if (providers.gradleProperty("disableCompiler").orNull != "true") apply(plugin = "io.github.elianfabian.kproxyable.compiler")
 kotlin {
     jvmToolchain(21)
     jvm()
