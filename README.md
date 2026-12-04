@@ -19,7 +19,7 @@ linkages at compile-time.
 - 🔍 **Any Method Interception**: Custom behavior for `equals`, `hashCode`, and `toString`.
 - 📦 **Cross-Module Discovery**: Automatically aggregates proxies from separate library modules into
   your main application.
-- 🚀 **Kotlin 2.x Lineage**: Fully compatible with Kotlin 2.0 through 2.4+.
+- 🚀 **Optional direct creation**: `proxy<T>(handler)` with a compiler plugin for six exact Kotlin versions. See [compatibility and setup](docs/DIRECT_CREATION.md).
 
 ---
 
@@ -35,7 +35,7 @@ plugins {
     id("com.google.devtools.ksp") version "2.0.21-1.0.28" apply false
 
     // 2. Apply KProxyable
-    id("io.github.elianfabian.kproxyable") version "2.0.0" apply false
+    id("io.github.elianfabian.kproxyable") version "2.1.0" apply false
 }
 ```
 
@@ -61,6 +61,14 @@ kotlin {
 ```
 
 ---
+
+## Optional direct creation
+
+Version 2.1.0 adds `proxy<Service>(handler)` with the optional
+`io.github.elianfabian.kproxyable.compiler` Gradle plugin. It replaces the call
+with construction of the generated proxy, including inline wrappers exported
+from other modules. Registry creation remains available and enabled by default.
+See [setup, exact compiler versions, and binary protocol](docs/DIRECT_CREATION.md).
 
 ## Migration Guide: Single-Target Projects (JVM/JS)
 

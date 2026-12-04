@@ -16,6 +16,7 @@ import java.io.File
  */
 class KProxyablePlugin : Plugin<Project> {
 	override fun apply(project: Project) {
+        project.extensions.create("kproxyable", KProxyableExtension::class.java).generateRegistries.convention(true)
 		project.plugins.withId("com.google.devtools.ksp") {
 			configurePlugin(project)
 		}
@@ -51,7 +52,10 @@ class KProxyablePlugin : Plugin<Project> {
 		extension.arg("kproxyable.moduleName", moduleName)
 
 		// Calculate the classpath lazily
-		val classpathProvider = project.provider {
+		val options = project.extensions.getByType(KProxyableExtension::class.java)
+        providerArgument(project, extension, "kproxyable.generateRegistries", options.generateRegistries.map { it.toString() })
+        val classpathProvider = project.provider {
+            if (!options.generateRegistries.get()) return@provider ""
 			val files = mutableSetOf<File>()
 			val targetConfigs = project.configurations.filter { 
 				val n = it.name.lowercase()
@@ -73,17 +77,17 @@ class KProxyablePlugin : Plugin<Project> {
 			files.joinToString(File.pathSeparator) { it.absolutePath }
 		}
 
-		// Use Reflection to try the modern Provider-based API (KSP 1.0.22+)
-		// Fall back to eager calculation in afterEvaluate for older KSP (like 2.0.0)
-		try {
-			val argMethod = extension.javaClass.getMethod("arg", String::class.java, Provider::class.java)
-			argMethod.invoke(extension, "kproxyable.fullClasspath", classpathProvider)
-		} catch (_: Exception) {
-			project.afterEvaluate {
-				extension.arg("kproxyable.fullClasspath", classpathProvider.get())
-			}
-		}
-	}
+        providerArgument(project, extension, "kproxyable.fullClasspath", classpathProvider)
+    }
+
+    private fun providerArgument(project: Project, extension: KspExtension, key: String, value: Provider<String>) {
+        // KSP 1 and KSP 2 expose different overloads on older supported versions.
+        try {
+            extension.javaClass.getMethod("arg", String::class.java, Provider::class.java).invoke(extension, key, value)
+        } catch (_: NoSuchMethodException) {
+            project.afterEvaluate { extension.arg(key, value.get()) }
+        }
+    }
 
 	private fun configureKmp(project: Project, kotlin: KotlinMultiplatformExtension) {
 		kotlin.sourceSets.getByName("commonMain").dependencies {

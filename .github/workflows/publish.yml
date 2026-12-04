@@ -10,6 +10,9 @@ permissions:
   contents: read
 
 jobs:
+  direct-creation:
+    uses: ./.github/workflows/direct-proxy.yml
+
   test:
     name: Tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -77,7 +80,7 @@ jobs:
           retention-days: 7
 
   publish:
-    needs: test
+    needs: [test, direct-creation]
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -93,7 +96,12 @@ jobs:
 
       - name: Publish to Maven Central and Gradle Portal
         # Publish only after every test job succeeds; publication credentials stay in this job.
-        run: ./gradlew publishAllPublicationsToMavenCentralRepository :kproxyable-gradle-plugin:publishPlugins --no-configuration-cache
+        run: |
+          ./gradlew publishAllPublicationsToMavenCentralRepository :kproxyable-gradle-plugin:publishPlugins --no-configuration-cache
+          ./gradlew -p kproxyable-compiler-gradle-plugin publishPlugins --no-configuration-cache
+          for kotlin in 2.0.0 2.0.21 2.1.21 2.2.21 2.3.21 2.4.21; do
+            ./gradlew -p kproxyable-compiler-plugin "-Pkproxyable.compiler.kotlinVersion=$kotlin" publishAllPublicationsToMavenCentralRepository --no-configuration-cache
+          done
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}

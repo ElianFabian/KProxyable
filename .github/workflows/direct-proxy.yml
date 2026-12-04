@@ -1,0 +1,50 @@
+name: Direct proxy integration
+
+on:
+  push:
+    branches: [main, codex/direct-proxy-compiler-prototype]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    name: Kotlin ${{ matrix.kotlin }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        kotlin: ['2.0.0', '2.0.21', '2.1.21', '2.2.21', '2.3.21', '2.4.21']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare wrapper and browser
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          chmod +x gradlew
+          if [[ "$RUNNER_OS" == "Linux" ]]; then
+            echo "CHROME_BIN=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          fi
+      - name: Verify published artifacts, KSP, direct creation and registry coexistence
+        shell: pwsh
+        run: |
+          $browser = $env:RUNNER_OS -eq 'Linux'
+          ./integration-tests/verify.ps1 -KotlinVersion '${{ matrix.kotlin }}' -Browsers:$browser
+      - name: Upload integration results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: direct-${{ matrix.kotlin }}-${{ matrix.os }}
+          path: build/direct-integration-results/
+          if-no-files-found: warn
+          retention-days: 14

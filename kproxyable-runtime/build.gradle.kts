@@ -12,7 +12,7 @@ kotlin {
 	explicitApi()
 	jvmToolchain(21)
 
-	jvm()
+	jvm { compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8) }
 
 	js {
 		browser()

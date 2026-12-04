@@ -7,7 +7,7 @@ plugins {
 
 // Load metadata properties into project extensions for the publish plugin
 val metadataProps = java.util.Properties()
-file("gradle.metadata.properties").inputStream().use { metadataProps.load(it) }
+file("gradle.metadata.properties").reader(Charsets.UTF_8).use { metadataProps.load(it) }
 metadataProps.forEach { key, value ->
 	extra[key.toString()] = value.toString()
 }

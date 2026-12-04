@@ -11,9 +11,9 @@ val metadataProps = Properties()
 val propsFile = rootProject.file("gradle.metadata.properties")
 val fallbackPropsFile = rootProject.file("../gradle.metadata.properties")
 if (propsFile.exists()) {
-	propsFile.inputStream().use { metadataProps.load(it) }
+	propsFile.reader(Charsets.UTF_8).use { metadataProps.load(it) }
 } else if (fallbackPropsFile.exists()) {
-    fallbackPropsFile.inputStream().use { metadataProps.load(it) }
+    fallbackPropsFile.reader(Charsets.UTF_8).use { metadataProps.load(it) }
 }
 
 group = metadataProps.getProperty("group") ?: "io.github.elianfabian"

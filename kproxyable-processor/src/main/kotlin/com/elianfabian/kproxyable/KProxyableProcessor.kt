@@ -72,6 +72,9 @@ public class KProxyableProcessor(
 		resolver.getSymbolsWithAnnotation(registryAnnotationName)
 			.filterIsInstance<KSClassDeclaration>()
 			.firstOrNull { it.classKind == ClassKind.OBJECT && it.isExpect }?.let {
+                if (getOption("kproxyable.generateRegistries") == "false") {
+                    environment.logger.error("@KProxyRegistry requires generateRegistries=true; remove the registry in direct-only modules", it)
+                }
 				registryClassName = it.toClassName()
 				registryOriginatingFile = it.containingFile
 			}
@@ -108,6 +111,7 @@ public class KProxyableProcessor(
 	}
 
 	override fun finish() {
+        if (getOption("kproxyable.generateRegistries") == "false") return
 		val moduleName = getOption("kproxyable.moduleName") ?: "unknown"
 		val isTest = processingTest || getOption("kproxyable.isTest") == "true"
 		val uniqueRegistryName = if (isTest) "KProxyRegistry_${moduleName}_Test" else "KProxyRegistry_$moduleName"

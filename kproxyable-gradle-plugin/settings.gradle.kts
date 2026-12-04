@@ -4,7 +4,7 @@ rootProject.name = "kproxyable-gradle-plugin"
 val metadataPropsFile = file("../gradle.metadata.properties")
 if (metadataPropsFile.exists()) {
 	val metadataProps = java.util.Properties()
-	metadataPropsFile.inputStream().use { metadataProps.load(it) }
+	metadataPropsFile.reader(Charsets.UTF_8).use { metadataProps.load(it) }
 	metadataProps.forEach { key, value ->
 		settings.extensions.extraProperties[key as String] = value
 	}
@@ -37,7 +37,7 @@ gradle.beforeProject {
 	val metadataFile = rootProject.file("../gradle.metadata.properties")
 	if (metadataFile.exists()) {
 		val metadataProps = java.util.Properties()
-		metadataFile.inputStream().use { metadataProps.load(it) }
+		metadataFile.reader(Charsets.UTF_8).use { metadataProps.load(it) }
 		metadataProps.forEach { key, value ->
 			val keyStr = key as String
 			val valStr = value as String
