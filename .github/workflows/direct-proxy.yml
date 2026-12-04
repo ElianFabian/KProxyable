@@ -27,7 +27,9 @@ jobs:
         with:
           distribution: zulu
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: ./.github/actions/setup-build-cache
+        with:
+          native-cache-group: sdk-${{ matrix.kotlin }}
       - name: Prepare wrapper and browser
         if: runner.os != 'Windows'
         shell: bash
@@ -60,7 +62,9 @@ jobs:
         with:
           distribution: zulu
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: ./.github/actions/setup-build-cache
+        with:
+          native-cache-group: all-supported-sdks
       - name: Prepare wrapper
         run: chmod +x gradlew
       - name: Verify published artifacts on macOS and iOS Simulator

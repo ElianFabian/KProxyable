@@ -157,6 +157,26 @@ on both this matrix and the existing regression suite. Configuring the matrix
 does not establish that it has passed: inspect the uploaded reports for the
 specific revision being released.
 
+### CI caches and timings
+
+All test jobs and the publication job restore Gradle state and `~/.konan`.
+Native cache keys separate the host OS, architecture and compiler set. A cache
+miss is supported; test tasks still execute in every registry mode, and their
+results remain excluded from the build cache. The test matrix is unchanged.
+
+GitHub permits restoring caches from the current ref and the default branch,
+not from another release tag. To warm caches for future releases, manually run
+the **Direct proxy integration** workflow on `main`. Tag runs can save caches
+for later jobs and retries of the same tag. The first cold run still downloads
+and prepares the Native distributions. Cache transfers also take time; compare
+the Actions cache summaries before claiming a speed improvement.
+
+The integration driver records every Gradle invocation, including expected
+negative diagnostic checks, in `build/direct-integration-results/phase-timings.jsonl`.
+Each line includes the phase, UTC start time, elapsed seconds and Gradle exit
+code. Timings are also printed in the log and appended to the Actions job summary,
+including failed phases. The existing report upload includes the JSONL file.
+
 ## Benchmark
 
 The JVM benchmark compares direct creation, registry creation and the generated

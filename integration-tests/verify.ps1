@@ -9,12 +9,49 @@ $root = Split-Path $PSScriptRoot -Parent
 $repository = Join-Path $root 'build/integration-repository'
 $reports = Join-Path $root 'build/direct-integration-results'
 New-Item -ItemType Directory -Force $reports | Out-Null
+$timings = Join-Path $reports 'phase-timings.jsonl'
+Set-Content $timings '' -NoNewline -Encoding utf8
+if ($env:GITHUB_STEP_SUMMARY) {
+    @"
+
+### Integration phase timings
+
+Nonzero Gradle exit codes are expected for the negative diagnostic checks.
+
+| Phase | Seconds | Gradle exit code |
+| --- | ---: | ---: |
+"@ | Add-Content $env:GITHUB_STEP_SUMMARY -Encoding utf8
+}
 $wrapper = if ($IsWindows) { Join-Path $root 'gradlew.bat' } else { Join-Path $root 'gradlew' }
-function Gradle([string] $Label, [string[]] $Arguments) {
+function Invoke-GradlePhase([string] $Label, [string[]] $Arguments) {
     Write-Host "Running $Label"
     $log = Join-Path $reports "$Label.log"
-    & $wrapper @Arguments --no-configuration-cache --console=plain *> $log
-    if ($LASTEXITCODE -ne 0) {
+    $started = [DateTimeOffset]::UtcNow
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
+    $exitCode = $null
+    try {
+        & $wrapper @Arguments --no-configuration-cache --console=plain *> $log
+        $exitCode = $LASTEXITCODE
+    } finally {
+        $clock.Stop()
+        $seconds = [math]::Round($clock.Elapsed.TotalSeconds, 3)
+        [pscustomobject]@{
+            phase = $Label
+            startedAtUtc = $started.ToString('o')
+            elapsedSeconds = $seconds
+            exitCode = $exitCode
+        } | ConvertTo-Json -Compress | Add-Content $timings -Encoding utf8
+        Write-Host "TIMING $Label : $seconds seconds (Gradle exit code: $exitCode)"
+        if ($env:GITHUB_STEP_SUMMARY) {
+            "| $Label | $seconds | $exitCode |" | Add-Content $env:GITHUB_STEP_SUMMARY -Encoding utf8
+        }
+    }
+    return $exitCode
+}
+function Gradle([string] $Label, [string[]] $Arguments) {
+    $exitCode = Invoke-GradlePhase $Label $Arguments
+    if ($exitCode -ne 0) {
+        $log = Join-Path $reports "$Label.log"
         $tail = Get-Content $log -Tail 100
         $tail | Write-Host
         if ($env:GITHUB_ACTIONS -eq 'true') {
@@ -104,8 +141,8 @@ import fixture.library.*
 fun expose(handler: ProxyHandler): Service = fixture.library.$bridge<Service>(handler) { _ServiceProxy(it) }
 "@ | Set-Content (Join-Path $negative 'HiddenBridge.kt') -Encoding utf8
         $log = Join-Path $reports "$sdk-hidden-bridge.log"
-        & $wrapper @common '-Pregistries=false' "-PnegativeSource=$negative" :without-ksp:compileKotlinJvm --no-configuration-cache --console=plain *> $log
-        if ($LASTEXITCODE -eq 0 -or (Get-Content $log -Raw) -notmatch "Unresolved reference.*$bridge") { throw "Hidden bridge source-resolution check failed; see $log" }
+        $exitCode = Invoke-GradlePhase "$sdk-hidden-bridge" ($common + @('-Pregistries=false', "-PnegativeSource=$negative", ':without-ksp:compileKotlinJvm'))
+        if ($exitCode -eq 0 -or (Get-Content $log -Raw) -notmatch "Unresolved reference.*$bridge") { throw "Hidden bridge source-resolution check failed; see $log" }
         # A rejected source call is success for this negative test. Do not leak
         # Gradle's expected nonzero status into the calling shell or CI runner.
         $global:LASTEXITCODE = 0
@@ -117,8 +154,8 @@ fun expose(handler: ProxyHandler): Service = fixture.library.$bridge<Service>(ha
     )) {
         $log = Join-Path $reports "$sdk-$($case.Name).log"
         [string[]] $caseArguments = $case.Arguments
-        & $wrapper @common '-Pregistries=false' '-PusePublishedLibrary=true' @caseArguments --no-configuration-cache --console=plain *> $log
-        if ($LASTEXITCODE -eq 0 -or (Get-Content $log -Raw) -notmatch [regex]::Escape($case.Expected)) { throw "Expected diagnostic not found for $($case.Name); see $log" }
+        $exitCode = Invoke-GradlePhase "$sdk-$($case.Name)" ($common + @('-Pregistries=false', '-PusePublishedLibrary=true') + $caseArguments)
+        if ($exitCode -eq 0 -or (Get-Content $log -Raw) -notmatch [regex]::Escape($case.Expected)) { throw "Expected diagnostic not found for $($case.Name); see $log" }
         $global:LASTEXITCODE = 0
         Write-Host "PASS Kotlin $sdk : $($case.Name) rejected with the expected diagnostic"
     }
@@ -131,8 +168,8 @@ fun expose(handler: ProxyHandler): Service = fixture.library.$bridge<Service>(ha
         )) {
             $log = Join-Path $reports "$sdk-$($case.Name).log"
             [string[]] $caseArguments = $case.Arguments
-            & $wrapper -p (Join-Path $PSScriptRoot 'guard') "-PintegrationRepository=$repository" @caseArguments --no-configuration-cache --console=plain *> $log
-            if ($LASTEXITCODE -eq 0 -or (Get-Content $log -Raw) -notmatch [regex]::Escape($case.Expected)) { throw "Expected guard not found for $($case.Name); see $log" }
+            $exitCode = Invoke-GradlePhase "$sdk-$($case.Name)" (@('-p', (Join-Path $PSScriptRoot 'guard'), "-PintegrationRepository=$repository") + $caseArguments)
+            if ($exitCode -eq 0 -or (Get-Content $log -Raw) -notmatch [regex]::Escape($case.Expected)) { throw "Expected guard not found for $($case.Name); see $log" }
             $global:LASTEXITCODE = 0
             Write-Host "PASS $($case.Name) rejected before compiler plugin loading"
         }

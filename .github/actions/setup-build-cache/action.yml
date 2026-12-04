@@ -1,0 +1,22 @@
+name: Set up build caches
+description: Reuse Gradle state and Kotlin Native components.
+inputs:
+  native-cache-group:
+    description: Compiler set used by this job (base, a single SDK, or all supported SDKs).
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Set up Gradle
+      uses: gradle/actions/setup-gradle@v4
+      with:
+        # Release tags may write caches for subsequent jobs and retries of that tag.
+        cache-read-only: ${{ github.event_name == 'pull_request' }}
+    - name: Cache Kotlin Native components
+      uses: actions/cache@v4
+      with:
+        path: ~/.konan
+        key: konan-v1-${{ runner.os }}-${{ runner.arch }}-${{ inputs.native-cache-group }}-${{ hashFiles('gradle.metadata.properties', 'gradle/libs.versions.toml', 'integration-tests/verify.ps1', '**/gradle-wrapper.properties') }}
+        restore-keys: |
+          konan-v1-${{ runner.os }}-${{ runner.arch }}-${{ inputs.native-cache-group }}-
+          konan-v1-${{ runner.os }}-${{ runner.arch }}-

@@ -36,8 +36,10 @@ jobs:
           distribution: 'zulu'
           java-version: 21
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: Set up build caches
+        uses: ./.github/actions/setup-build-cache
+        with:
+          native-cache-group: base
 
       - name: Run tests (Linux and macOS)
         if: runner.os != 'Windows'
@@ -112,6 +114,11 @@ jobs:
 
       - name: Make Gradlew Executable
         run: chmod +x gradlew
+
+      - name: Set up build caches
+        uses: ./.github/actions/setup-build-cache
+        with:
+          native-cache-group: base
 
       - name: Publish to Maven Central and Gradle Portal
         # Publish only after every test job succeeds; publication credentials stay in this job.
