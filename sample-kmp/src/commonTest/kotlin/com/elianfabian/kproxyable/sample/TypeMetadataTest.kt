@@ -35,8 +35,6 @@ interface GenericParent<T> {
     var inheritedProperty: T
 }
 
-@KProxyRegistry
-expect object TypeTestProxy : KProxyFactory
 
 @KProxyable
 interface TypeService : GenericParent<String> {
@@ -90,7 +88,7 @@ private class RecordingHandler : ProxyHandler {
 
 class TypeMetadataTest {
     private val handler = RecordingHandler()
-    private val proxy = TypeTestProxy.create<TypeService>(handler)
+    private val proxy = proxy<TypeService>(handler)
 
     @Test fun projectionsAndAnnotationsSurviveGeneration() {
         handler.result = arrayOf<Number>(1)
@@ -169,13 +167,13 @@ class TypeMetadataTest {
 
     @Test fun declarationVarianceAndShadowing() {
         handler.result = "ok"
-        TypeTestProxy.create<CovariantService<String>>(handler).value()
+        proxy<CovariantService<String>>(handler).value()
         assertEquals(KVariance.OUT, handler.function.owner.typeParameters.single().variance)
-        val generic = TypeTestProxy.create<GenericService<String>>(handler)
+        val generic = proxy<GenericService<String>>(handler)
         generic.shadow("ok")
         assertNotEquals(handler.function.owner.typeParameters.single().id, handler.function.typeParameters.single().id)
         handler.result = Unit
-        TypeTestProxy.create<ContravariantService<String>>(handler).consume("a")
+        proxy<ContravariantService<String>>(handler).consume("a")
         assertEquals(KVariance.IN, handler.function.owner.typeParameters.single().variance)
     }
 
@@ -224,10 +222,10 @@ class TypeMetadataTest {
 
     @Test fun genericInterfaceAndSuspendDispatch() = runTest {
         handler.result = "ok"
-        assertEquals("ok", TypeTestProxy.create<GenericService<String>>(handler).echo("ok"))
+        assertEquals("ok", proxy<GenericService<String>>(handler).echo("ok"))
         val typeId = assertNotNull(handler.function.returnType.typeParameter)
         handler.result = listOf("ok")
-        TypeTestProxy.create<GenericService<String>>(handler).inherited("ok")
+        proxy<GenericService<String>>(handler).inherited("ok")
         assertEquals(typeId, handler.function.parameters.single().type.typeParameter)
         handler.result = "ok"
         assertEquals(2, handler.function.owner.typeParameters.single().upperBounds.size)

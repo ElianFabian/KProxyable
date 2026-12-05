@@ -6,7 +6,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.*
 
-/** Optional IR integration. The KSP/registry plugin retains its independent default behavior. */
+/** Resolves proxy construction and inline wrappers to generated implementations. */
 class KProxyableCompilerPlugin : KotlinCompilerPluginSupportPlugin {
     private lateinit var project: Project
     override fun apply(target: Project) {

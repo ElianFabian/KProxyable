@@ -25,6 +25,19 @@ class RecordingHandler : ProxyHandler {
     override fun onToString() = "recording"
 }
 class IntegrationTest {
+    @Test fun handlerIsEvaluatedOnce() {
+        var evaluations = 0
+        val service = proxy<LocalService>(run { evaluations++; RecordingHandler() })
+        assertEquals(1, evaluations)
+        assertEquals("once", service.echo("once"))
+    }
+    @Test fun handlerCreationFailureIsPreserved() {
+        val expected = IllegalStateException("handler creation")
+        val actual = assertFailsWith<IllegalStateException> {
+            proxy<LocalService>(throw expected)
+        }
+        assertSame(expected, actual)
+    }
     @Test fun ownModuleGeneratedProxy() { assertIs<_LocalServiceProxy>(local(RecordingHandler())); assertEquals("local", local(RecordingHandler()).echo("local")) }
     @Test fun libraryGeneratedProxy() { assertIs<_ServiceProxy>(proxy<Service>(RecordingHandler())) }
     @Test fun inheritedMemberSubstitution() {
@@ -70,9 +83,6 @@ class IntegrationTest {
         block.startCoroutine(object : Continuation<String> { override val context = EmptyCoroutineContext; override fun resumeWith(value: Result<String>) { result = value } })
         assertEquals("suspend", assertNotNull(result).getOrThrow())
     }
-    @Test fun customFactoryOverrideRemainsVirtual() {
-        val expected = object : LocalService { override fun echo(value: String) = value }
-        val factory = object : KProxyFactory { override fun <T : Any> createProxy(handler: ProxyHandler, classifier: kotlin.reflect.KClass<T>): T = expected as T }
-        assertSame(expected, factory.create<LocalService>(RecordingHandler()))
-    }
+    @Test fun directCallsCreateFreshInstances() { assertNotSame(proxy<LocalService>(RecordingHandler()), proxy<LocalService>(RecordingHandler())) }
+
 }

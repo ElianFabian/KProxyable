@@ -2,6 +2,7 @@ plugins {
 	id("org.jetbrains.kotlin.multiplatform")
 	id("com.google.devtools.ksp")
 	id("io.github.elianfabian.kproxyable")
+	id("io.github.elianfabian.kproxyable.compiler")
 }
 
 // Observe raw symbols separately from the normalized public descriptors on every test target.
@@ -12,10 +13,6 @@ kotlin.targets.matching { it.name != "metadata" }.configureEach {
 }
 
 kotlin {
-	compilerOptions {
-		freeCompilerArgs.add("-Xexpect-actual-classes")
-	}
-
 	jvm {
 		mainRun {
 			mainClass.set("com.elianfabian.kproxyable.sample.MainKt")

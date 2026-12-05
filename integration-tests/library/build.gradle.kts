@@ -12,8 +12,6 @@ publishing.repositories.maven {
     name = "Fixture"
     url = uri(providers.gradleProperty("integrationRepository").orElse("../../build/integration-repository").get())
 }
-val registries = providers.gradleProperty("registries").orElse("false").map(String::toBoolean)
-kproxyable { generateRegistries.set(registries) }
 kotlin {
     jvmToolchain(21)
     jvm()

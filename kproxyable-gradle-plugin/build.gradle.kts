@@ -23,7 +23,6 @@ version = requireNotNull(metadataProps.getProperty("version")) { "Missing versio
 // This allows the plugin to be built in older Gradle environments,
 // while still supporting newer Kotlin versions in the projects it is applied to.
 val baselineKotlin = metadataProps.getProperty("plugin.baseline.kotlin") ?: "2.0.21"
-val baselineKsp = metadataProps.getProperty("plugin.baseline.ksp") ?: "2.0.21-1.0.28"
 
 repositories {
 	mavenCentral()
@@ -48,7 +47,6 @@ gradlePlugin {
 
 dependencies {
 	compileOnly("org.jetbrains.kotlin:kotlin-gradle-plugin:$baselineKotlin")
-	compileOnly("com.google.devtools.ksp:symbol-processing-gradle-plugin:$baselineKsp")
 }
 
 val generateBuildConstants by tasks.registering {
@@ -78,8 +76,7 @@ kotlin {
 		kotlin.srcDir(generateBuildConstants)
 	}
     compilerOptions {
-        // Essential for the matrix to work: allows the stable baseline compiler 
-        // to talk to future KSP versions without metadata version clashes.
+        // The build's embedded Kotlin compiler may predate the baseline KGP metadata.
         freeCompilerArgs.add("-Xskip-metadata-version-check")
     }
 }

@@ -35,3 +35,14 @@ if (providers.gradleProperty("kproxyable.prototype").orNull == "true") {
     project(":prototype-api").projectDir = file("prototype/api")
     project(":prototype-tests").projectDir = file("prototype/tests")
 }
+
+// Build the production compiler locally when running samples without published artifacts.
+val libraryKotlin = java.util.Properties().apply {
+    file("gradle.metadata.properties").reader(Charsets.UTF_8).use(::load)
+}.getProperty("kotlin")
+includeBuild("kproxyable-compiler-plugin") {
+    dependencySubstitution {
+        substitute(module("io.github.elianfabian:kproxyable-compiler-plugin-kotlin-$libraryKotlin"))
+            .using(project(":"))
+    }
+}

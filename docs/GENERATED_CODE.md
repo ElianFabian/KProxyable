@@ -32,57 +32,21 @@ public class _MyServiceProxy(private val handler: ProxyHandler) : MyService {
 
 ---
 
-## 2. Truly Unified Static Linkage
+## 2. Constructor linkage
 
-KProxyable uses a multi-layered static discovery system that works identically on all targets 
-(JVM, JS, WasmJs, Native).
+The compiler rewrites `proxy<MyService>(handler)` to `_MyServiceProxy(handler)`,
+resolving generated classes locally or from published dependencies. A missing
+implementation produces a compile-time diagnostic. There are no registries,
+classpath scans, service breadcrumbs or runtime classifier lookups.
 
-### Layer 1: Module Registries
+## 3. Generic wrappers
 
-Generated in every module containing `@KProxyable` interfaces.
+For unresolved reified parameters the compiler exports an inline helper with a
+constructor-function parameter. Concrete consumers supply the constructor.
+Deferred lambdas capture that function and construct instances when invoked.
+See [the bridge protocol](DIRECT_CREATION.md#binary-protocol).
 
-- **Naming**: `com.elianfabian.kproxyable.generated.KProxyRegistry_<moduleName>`.
-- **Logic**: Contains a direct `when` block mapping interfaces to their `_Proxy` implementations.
+## 4. Test sources
 
-### Layer 2: Master Linkage (`KProxyActual.kt`)
-
-When a user defines an `expect object KProxy` annotated with `@KProxyRegistry`, KSP generates the
-`actual` implementation.
-
-This actual object chains the local module registry and all discovered dependency registries
-using an Elvis (`?:`) chain.
-
-```kotlin
-public actual object KProxy : KProxyFactory {
-  override fun <T : Any> findProxy(handler: ProxyHandler, classifier: KClass<T>): T? =
-      KProxyRegistry_app.findProxy(handler, classifier)
-   ?: KProxyRegistry_common_library.findProxy(handler, classifier)
-   ?: KProxyRegistry_other_feature.findProxy(handler, classifier)
-}
-```
-
----
-
-## 3. The Discovery Engine
-
-Proxies are found across module boundaries without manual registration or runtime reflection.
-
-### Breadcrumbs (Metadata)
-
-When a module registry is generated, a "breadcrumb" file is created in `META-INF/services/`.
-
-### Build-Time Scanning
-
-The KSP processor scans the compilation classpath (JARs and Klibs) for these breadcrumbs. It
-automatically identifies every KProxyable-enabled module you depend on and includes its registry
-in the `actual KProxy` chain.
-
----
-
-## 4. Test Source Set Support
-
-KProxyable treats `Main` and `Test` source sets with specific awareness:
-
-- **Local Linkage**: In a test source set, the generated registry links both the `Main` proxies
-  and any internal interfaces marked with `@KProxyable` inside the test sources.
-- **Naming**: Test registries are suffixed with `_Test` (e.g., `KProxyRegistry_core_Test`).
+KSP generates concrete proxies in main and test compilations. Test code uses the
+same `proxy<T>()` API and can consume proxies from main or published libraries.

@@ -5,8 +5,6 @@ plugins {
     id("io.github.elianfabian.kproxyable")
     id("io.github.elianfabian.kproxyable.compiler")
 }
-val registries = providers.gradleProperty("registries").orElse("false").map(String::toBoolean)
-kproxyable { generateRegistries.set(registries) }
 kotlin {
     jvmToolchain(21)
     jvm()
@@ -25,12 +23,7 @@ kotlin {
             } else implementation(project(":library"))
         }
         commonTest.dependencies { implementation(kotlin("test")) }
-        if (registries.get() || providers.gradleProperty("forceRegistryDeclaration").orNull == "true") {
-            commonMain.get().kotlin.srcDir("src/withRegistry/kotlin")
-        }
-        if (registries.get()) {
-            commonTest.get().kotlin.srcDir("src/withRegistryTest/kotlin")
-        }
+
     }
 }
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach {

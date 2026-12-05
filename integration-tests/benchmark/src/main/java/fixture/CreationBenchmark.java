@@ -9,6 +9,5 @@ import java.util.concurrent.TimeUnit;
 @OutputTimeUnit(TimeUnit.NANOSECONDS)
 public class CreationBenchmark {
     @Benchmark public Object direct() { return BenchmarkApiKt.benchmarkDirect(); }
-    @Benchmark public Object registry() { return BenchmarkApiKt.benchmarkRegistry(); }
     @Benchmark public Object constructor() { return BenchmarkApiKt.benchmarkConstructor(); }
 }

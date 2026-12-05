@@ -33,7 +33,7 @@ private class DynamicHandler : ProxyHandler {
 class DynamicMetadataTest {
     @Test fun dynamicArgumentsReturnsAndAnnotations() {
         val handler = DynamicHandler()
-        val service = TypeTestProxy.create<DynamicService>(handler)
+        val service = proxy<DynamicService>(handler)
         val value: dynamic = js("({ id: 7 })")
         handler.result = value
         val result = service.echo(value)
@@ -52,7 +52,7 @@ class DynamicMetadataTest {
 
     @Test fun dynamicPropertiesAndNestedTypes() {
         val handler = DynamicHandler()
-        val service = TypeTestProxy.create<DynamicService>(handler)
+        val service = proxy<DynamicService>(handler)
         handler.result = "current"
         assertEquals("current", service.current as String)
         assertEquals(TypeKind.DYNAMIC, handler.property.type.kind)

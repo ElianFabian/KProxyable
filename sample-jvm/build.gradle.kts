@@ -2,6 +2,7 @@ plugins {
 	id("org.jetbrains.kotlin.multiplatform")
 	id("com.google.devtools.ksp")
 	id("io.github.elianfabian.kproxyable")
+	id("io.github.elianfabian.kproxyable.compiler")
 }
 
 kotlin {

@@ -53,19 +53,7 @@ class DirectProxyTest {
         assertSame(expected, actual)
         assertEquals(1, calls)
     }
-    @Test fun customFactoryIsStillDispatchedVirtually() {
-        var calls = 0
-        val service = object : LocalService { override fun echo(value: String) = value }
-        val factory = object : KProxyFactory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : Any> createProxy(handler: ProxyHandler, classifier: kotlin.reflect.KClass<T>): T {
-                calls++
-                return service as T
-            }
-        }
-        assertSame(service, factory.create<LocalService>(EchoHandler()))
-        assertEquals(1, calls)
-    }
+
     @Test fun localGeneratedImplementation() {
         val service = proxy<LocalService>(EchoHandler())
         assertEquals("local", service.echo("local"))

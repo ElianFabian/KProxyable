@@ -1,3 +1,7 @@
+> Historical prototype notes. The public API now uses direct construction only;
+> registry and compatibility statements below describe the earlier experiments.
+> See [current setup](../docs/DIRECT_CREATION.md).
+
 # Prototipo: creación directa de proxies
 
 Rama: `codex/direct-proxy-compiler-prototype`.

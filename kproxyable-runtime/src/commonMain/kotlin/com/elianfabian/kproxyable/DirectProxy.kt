@@ -5,8 +5,8 @@ package com.elianfabian.kproxyable
  *
  * Apply `io.github.elianfabian.kproxyable.compiler` to this module and to modules
  * declaring inline wrappers around this function. KSP must generate the proxy in
- * the interface's module. The handler receives the same descriptors and arguments
- * as with [KProxyFactory.create]. Each call creates a new proxy.
+ * the interface's module. Each call creates a new proxy whose methods dispatch
+ * to the supplied handler.
  *
  * ```kotlin
  * val service = proxy<MyService>(handler)

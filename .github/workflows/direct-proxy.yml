@@ -38,7 +38,7 @@ jobs:
           if [[ "$RUNNER_OS" == "Linux" ]]; then
             echo "CHROME_BIN=$(command -v google-chrome)" >> "$GITHUB_ENV"
           fi
-      - name: Verify published artifacts, KSP, direct creation and registry coexistence
+      - name: Verify published artifacts, KSP and direct creation
         shell: pwsh
         run: |
           $browser = $env:RUNNER_OS -eq 'Linux'

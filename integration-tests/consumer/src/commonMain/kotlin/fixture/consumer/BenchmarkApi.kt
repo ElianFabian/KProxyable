@@ -14,5 +14,4 @@ private val benchmarkHandler = object : ProxyHandler {
 }
 
 public fun benchmarkDirect(): Any = proxy<Service>(benchmarkHandler)
-public fun benchmarkRegistry(): Any = Registry.create<Service>(benchmarkHandler)
 public fun benchmarkConstructor(): Any = _ServiceProxy(benchmarkHandler)
