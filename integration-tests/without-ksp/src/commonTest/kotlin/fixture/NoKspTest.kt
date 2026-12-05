@@ -15,7 +15,7 @@ class NoKspTest {
         override fun onToString() = "without-ksp"
     }
     @Test fun directFromPublishedLibrary() {
-        val service = proxy<Service>(handler)
+        val service = KProxy.create<Service>(handler)
         assertIs<_ServiceProxy>(service)
         assertEquals("direct", service.echo("direct"))
     }

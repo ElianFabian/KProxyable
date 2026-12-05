@@ -1,6 +1,6 @@
 package com.elianfabian.kproxyable.sample
 
-import com.elianfabian.kproxyable.proxy
+import com.elianfabian.kproxyable.KProxy
 
 /**
  * Shared test suite to verify CommonService proxy behavior across all platforms.
@@ -9,7 +9,7 @@ suspend fun runCommonTests(platformName: String) {
 	println("=== KProxyable $platformName Sample ===")
 
 	println("\n--- Testing Common Service (Cross-Module) ---")
-	val service = proxy<CommonService>(DemoHandler())
+	val service = KProxy.create<CommonService>(DemoHandler())
 
 	val result = service.performAction(42, "$platformName Data")
 	println("Result of performAction: $result")

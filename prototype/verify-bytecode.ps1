@@ -24,7 +24,7 @@ foreach ($relative in @(
 foreach ($name in '_LocalServiceProxy', '_ExternalServiceProxy', '_RepositoryProxy') {
     if ($bytecode -notmatch "new\s+.*$name") { throw "Missing direct construction of $name" }
 }
-if ($bytecode -match '// (?:InterfaceMethod|Method) (?:[^\s]*\.)?__kproxy_' -or $bytecode -match 'proxyIntrinsic|findProxy|createProxy|reifiedOperationMarker|voidMagicApiCall') {
+if ($bytecode -match '// (?:InterfaceMethod|Method) (?:[^\s]*\.)?__kproxy_' -or $bytecode -match 'proxyIntrinsic|findProxy|createProxy|reifiedOperationMarker|voidMagicApiCall|/KProxy\.create:') {
     throw 'A deferred operation or registry call survived in the concrete test methods.'
 }
 $bytecode | Set-Content (Join-Path $repoRoot 'build/prototype-bytecode.txt')

@@ -1,7 +1,7 @@
 package com.elianfabian.kproxyable
 
 /**
- * Creates the generated implementation of [T] without a registry lookup.
+ * Entry point for constructing generated interface proxies.
  *
  * Apply `io.github.elianfabian.kproxyable.compiler` to this module and to modules
  * declaring inline wrappers around this function. KSP must generate the proxy in
@@ -9,13 +9,21 @@ package com.elianfabian.kproxyable
  * to the supplied handler.
  *
  * ```kotlin
- * val service = proxy<MyService>(handler)
- * inline fun <reified T : Any> intercepted(handler: ProxyHandler): T = proxy<T>(handler)
+ * val service = KProxy.create<MyService>(handler)
+ * inline fun <reified T : Any> intercepted(handler: ProxyHandler): T = KProxy.create<T>(handler)
  * ```
  */
-@ProxyCompilerRequired
-public inline fun <reified T : Any> proxy(handler: ProxyHandler): T =
-    error("KProxyable: proxy<T>() was not transformed. Apply io.github.elianfabian.kproxyable.compiler to this module and all inline wrapper producers.")
+public object KProxy {
+    /**
+     * Creates a fresh implementation of [T] that dispatches to [handler].
+     *
+     * The compiler plugin replaces this call with the generated constructor.
+     * Generic inline wrappers can forward [T], including deferred creation in lambdas.
+     */
+    @ProxyCompilerRequired
+    public inline fun <reified T : Any> create(handler: ProxyHandler): T =
+        error("KProxyable: KProxy.create<T>() was not transformed. Apply io.github.elianfabian.kproxyable.compiler to this module and all inline wrapper producers.")
+}
 
 /** Compile-time requirement automatically enabled by the direct-creation Gradle plugin. */
 @RequiresOptIn(
@@ -29,7 +37,7 @@ public annotation class ProxyCompilerRequired
 /**
  * Binary metadata used by the compiler plugin to resolve exported inline wrappers.
  * [version] identifies the wire protocol, [name] the generated helper, and [parameters]
- * its ordered, comma-separated reified type-parameter indices. Applications use [proxy].
+ * its ordered, comma-separated reified type-parameter indices. Applications use [KProxy.create].
  * @suppress
  */
 @Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER)

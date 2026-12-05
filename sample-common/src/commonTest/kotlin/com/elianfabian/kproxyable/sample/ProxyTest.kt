@@ -1,7 +1,7 @@
 package com.elianfabian.kproxyable.sample
 
 import com.elianfabian.kproxyable.KProxyable
-import com.elianfabian.kproxyable.proxy
+import com.elianfabian.kproxyable.KProxy
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -12,7 +12,7 @@ interface MyTestService {
 class ProxyTest {
 	@Test
 	fun testProxyGeneration() {
-		val service = proxy<MyTestService>(DemoHandler())
+		val service = KProxy.create<MyTestService>(DemoHandler())
 		val result = service.greet("World")
 		assertEquals("Hello from DemoHandler, World", result)
 	}

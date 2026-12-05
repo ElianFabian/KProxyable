@@ -1,7 +1,7 @@
 package consumer
 
 import com.elianfabian.kproxyable.*
-import com.elianfabian.kproxyable.proxy
+import com.elianfabian.kproxyable.KProxy
 import com.elianfabian.kproxyable.prototype.*
 import kotlin.test.*
 
@@ -14,11 +14,11 @@ class ArtifactHandler : ProxyHandler {
     override fun onHashCode() = 7
     override fun onToString() = "artifact"
 }
-private inline fun <reified T : Any> local(handler: ProxyHandler): T = proxy<T>(handler)
+private inline fun <reified T : Any> local(handler: ProxyHandler): T = KProxy.create<T>(handler)
 
 class ArtifactProxyTest {
     @Test fun directCreationFromArtifact() {
-        val service = proxy<ExternalService>(ArtifactHandler())
+        val service = KProxy.create<ExternalService>(ArtifactHandler())
         assertIs<_ExternalServiceProxy>(service)
         assertEquals("artifact", service.echo("artifact"))
     }

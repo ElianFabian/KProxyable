@@ -68,7 +68,7 @@ private class ProbeHandler : ProxyHandler {
 
 class FunctionTypeContractTest {
     private val handler = ProbeHandler()
-    private val proxy = proxy<FunctionTypeProbe>(handler)
+    private val proxy = KProxy.create<FunctionTypeProbe>(handler)
 
     @Test fun redundantProjectionsAreCanonical() {
         proxy.redundant { it.toString() }

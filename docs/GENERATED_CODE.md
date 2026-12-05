@@ -34,7 +34,7 @@ public class _MyServiceProxy(private val handler: ProxyHandler) : MyService {
 
 ## 2. Constructor linkage
 
-The compiler rewrites `proxy<MyService>(handler)` to `_MyServiceProxy(handler)`,
+The compiler rewrites `KProxy.create<MyService>(handler)` to `_MyServiceProxy(handler)`,
 resolving generated classes locally or from published dependencies. A missing
 implementation produces a compile-time diagnostic. There are no registries,
 classpath scans, service breadcrumbs or runtime classifier lookups.
@@ -49,4 +49,4 @@ See [the bridge protocol](DIRECT_CREATION.md#binary-protocol).
 ## 4. Test sources
 
 KSP generates concrete proxies in main and test compilations. Test code uses the
-same `proxy<T>()` API and can consume proxies from main or published libraries.
+same `KProxy.create<T>()` API and can consume proxies from main or published libraries.

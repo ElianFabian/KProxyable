@@ -29,43 +29,43 @@ typealias StringRepository = Repository<String>
 
 class DirectProxyTest {
     @Test fun nestedInterface() {
-        assertEquals("nested type", proxy<Namespace.Nested>(EchoHandler()).echo("nested type"))
+        assertEquals("nested type", KProxy.create<Namespace.Nested>(EchoHandler()).echo("nested type"))
     }
     @Test fun boundedGenericAndStar() {
-        assertEquals("bound", proxy<BoundedRepository<String>>(EchoHandler()).echo("bound"))
-        assertEquals("echo", proxy<BoundedRepository<*>>(EchoHandler()).toString())
+        assertEquals("bound", KProxy.create<BoundedRepository<String>>(EchoHandler()).echo("bound"))
+        assertEquals("echo", KProxy.create<BoundedRepository<*>>(EchoHandler()).toString())
     }
 
     @Test fun starProjection() {
-        val service = proxy<Repository<*>>(EchoHandler())
+        val service = KProxy.create<Repository<*>>(EchoHandler())
         assertEquals("echo", service.toString())
     }
     @Test fun expandedAlias() {
-        assertEquals("alias", proxy<StringRepository>(EchoHandler()).echo("alias"))
+        assertEquals("alias", KProxy.create<StringRepository>(EchoHandler()).echo("alias"))
     }
 
     @Test fun handlerFailureKeepsItsIdentityAndIsEvaluatedOnce() {
         var calls = 0
         val expected = IllegalStateException("handler creation")
         val actual = assertFailsWith<IllegalStateException> {
-            proxy<LocalService>(run { calls++; throw expected })
+            KProxy.create<LocalService>(run { calls++; throw expected })
         }
         assertSame(expected, actual)
         assertEquals(1, calls)
     }
 
     @Test fun localGeneratedImplementation() {
-        val service = proxy<LocalService>(EchoHandler())
+        val service = KProxy.create<LocalService>(EchoHandler())
         assertEquals("local", service.echo("local"))
     }
     @Test fun dependencyGeneratedImplementation() {
-        val service = proxy<ExternalService>(EchoHandler())
+        val service = KProxy.create<ExternalService>(EchoHandler())
         assertIs<_ExternalServiceProxy>(service)
         assertEquals("external", service.echo("external"))
     }
     @Test fun genericImplementationAndHandlerEvaluatedOnce() {
         var evaluations = 0
-        val service = proxy<Repository<String>>(run { evaluations++; EchoHandler() })
+        val service = KProxy.create<Repository<String>>(run { evaluations++; EchoHandler() })
         assertEquals("generic", service.echo("generic"))
         assertEquals(1, evaluations)
     }

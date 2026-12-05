@@ -1,16 +1,13 @@
 package com.elianfabian.kproxyable.prototype
 
+import com.elianfabian.kproxyable.KProxy
+
 import com.elianfabian.kproxyable.KProxyable
 import com.elianfabian.kproxyable.ProxyHandler
 
-// Deliberately no registry fallback: execution proves a missing transformation.
-@ProxyCompilerRequired
-public inline fun <reified T : Any> proxy(handler: ProxyHandler): T =
-    error("Untransformed prototype proxy call")
-
 public inline fun <reified T : Any> externalWrapper(handler: ProxyHandler, before: () -> Unit): T {
     before()
-    return proxy<T>(handler)
+    return KProxy.create<T>(handler)
 }
 
 @KProxyable
@@ -24,19 +21,19 @@ public annotation class ProxyBridge(val version: Int, val name: String, val para
 public inline fun <reified T : Any> externalNested(handler: ProxyHandler, before: () -> Unit): T = externalWrapper<T>(handler, before)
 
 public inline fun <reified A : Any, reified B : Any> externalPair(handler: ProxyHandler): Pair<A, B> =
-    Pair(proxy<A>(handler), proxy<B>(handler))
+    Pair(KProxy.create<A>(handler), KProxy.create<B>(handler))
 
-public inline fun <reified Unused, reified T : Any> externalUnused(handler: ProxyHandler): T = proxy<T>(handler)
+public inline fun <reified Unused, reified T : Any> externalUnused(handler: ProxyHandler): T = KProxy.create<T>(handler)
 
-public inline fun <reified T : Any> externalDeferred(handler: ProxyHandler): () -> T = { proxy<T>(handler) }
+public inline fun <reified T : Any> externalDeferred(handler: ProxyHandler): () -> T = { KProxy.create<T>(handler) }
 
 public inline fun <reified T : Any> externalOverload(handler: ProxyHandler, input: String): T {
     check(input.isNotEmpty())
-    return proxy<T>(handler)
+    return KProxy.create<T>(handler)
 }
 public inline fun <reified T : Any> externalOverload(handler: ProxyHandler, input: Int): T {
     check(input > 0)
-    return proxy<T>(handler)
+    return KProxy.create<T>(handler)
 }
 
 /** Compile-time barrier when the Gradle integration is missing. */
@@ -47,34 +44,34 @@ public annotation class ProxyCompilerRequired
 
 public inline infix fun <reified T : Any> ProxyHandler.infixProxy(token: Int): T {
     check(token > 0)
-    return proxy<T>(this)
+    return KProxy.create<T>(this)
 }
 
 public class ExternalProxyBuilder {
-    public inline operator fun <reified T : Any> invoke(handler: ProxyHandler): T = proxy<T>(handler)
+    public inline operator fun <reified T : Any> invoke(handler: ProxyHandler): T = KProxy.create<T>(handler)
 }
 
-public inline fun <reified T> recursiveBoundWrapper(handler: ProxyHandler): T where T : Any, T : Comparable<T> = proxy<T>(handler)
+public inline fun <reified T> recursiveBoundWrapper(handler: ProxyHandler): T where T : Any, T : Comparable<T> = KProxy.create<T>(handler)
 
 public interface BuilderContract {
     public fun <T : Any> build(handler: ProxyHandler, factory: (ProxyHandler) -> T): T
 }
 public class BuilderOverride : BuilderContract {
     public override inline fun <T : Any> build(handler: ProxyHandler, factory: (ProxyHandler) -> T): T = factory(handler)
-    public inline fun <reified T : Any> proxied(handler: ProxyHandler): T = build(handler) { proxy<T>(it) }
+    public inline fun <reified T : Any> proxied(handler: ProxyHandler): T = build(handler) { KProxy.create<T>(it) }
 }
 public inline val <reified T : Any> Pair<ProxyHandler, T?>.proxiedValue: T
-    get() = proxy<T>(first)
+    get() = KProxy.create<T>(first)
 
-public inline fun <reified T : Any> nullableWrapper(handler: ProxyHandler): T? = proxy<T>(handler)
-public inline fun <reified T : Any> repeatedWrapper(handler: ProxyHandler): Pair<T, T> = proxy<T>(handler) to proxy<T>(handler)
+public inline fun <reified T : Any> nullableWrapper(handler: ProxyHandler): T? = KProxy.create<T>(handler)
+public inline fun <reified T : Any> repeatedWrapper(handler: ProxyHandler): Pair<T, T> = KProxy.create<T>(handler) to KProxy.create<T>(handler)
 
-public inline fun <reified T : Any> viaBuilderContract(builder: BuilderContract, handler: ProxyHandler): T = builder.build(handler) { proxy<T>(it) }
+public inline fun <reified T : Any> viaBuilderContract(builder: BuilderContract, handler: ProxyHandler): T = builder.build(handler) { KProxy.create<T>(it) }
 public open class InheritedProxyBuilder {
-    public inline fun <reified T : Any> create(handler: ProxyHandler): T = proxy<T>(handler)
+    public inline fun <reified T : Any> create(handler: ProxyHandler): T = KProxy.create<T>(handler)
 }
 public class ChildProxyBuilder : InheritedProxyBuilder()
 public inline fun <reified T : Any> varargWrapper(handler: ProxyHandler, vararg before: () -> Unit): T {
     before.forEach { it() }
-    return proxy<T>(handler)
+    return KProxy.create<T>(handler)
 }

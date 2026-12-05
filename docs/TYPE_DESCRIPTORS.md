@@ -52,7 +52,7 @@ La identidad combina declaración propietaria e índice. Para funciones se inclu
 
 La varianza declarada (`Source<out T>`) pertenece al parámetro. Las proyecciones de uso (`MutableList<out User>`) pertenecen a los argumentos. El generador conserva las firmas genéricas de las clases y métodos utilizando el resolvedor de parámetros de KotlinPoet, incluidos los límites múltiples.
 
-El plugin de compilador construye la implementación genérica directamente. Los descriptores describen la declaración de la interfaz; no se especializan automáticamente según cada argumento de tipo usado en una llamada a `proxy<T>()`.
+El plugin de compilador construye la implementación genérica directamente. Los descriptores describen la declaración de la interfaz; no se especializan automáticamente según cada argumento de tipo usado en una llamada a `KProxy.create<T>()`.
 
 ## Nulabilidad
 
@@ -188,7 +188,7 @@ La sustitución simultánea, scopes, nulabilidad efectiva, normalización según
 ## Construcción de proxies en tests
 
 Las interfaces de main y test generan clases de proxy concretas mediante KSP.
-Las pruebas usan `proxy<T>(handler)` y el plugin de compilador, sin registros,
+Las pruebas usan `KProxy.create<T>(handler)` y el plugin de compilador, sin registros,
 breadcrumbs ni descubrimiento de dependencias.
 
 ## Trabajo adicional y condiciones de aceptación
@@ -212,7 +212,7 @@ El criterio general es conservar la información o emitir un diagnóstico, nunca
 
 ## Pruebas y ejecución
 
-`sample-kmp/src/commonTest/.../TypeMetadataTest.kt` contiene fixtures reales anotadas con `KProxyable`. KSP genera los proxies, el compilador comprueba sus overrides y las pruebas invocan los proxies mediante `proxy<T>(handler)`. Se comprueban descriptores y argumentos recibidos por un handler real.
+`sample-kmp/src/commonTest/.../TypeMetadataTest.kt` contiene fixtures reales anotadas con `KProxyable`. KSP genera los proxies, el compilador comprueba sus overrides y las pruebas invocan los proxies mediante `KProxy.create<T>(handler)`. Se comprueban descriptores y argumentos recibidos por un handler real.
 
 Los tests de jsTest comprueban dynamic con anotaciones independientes en parametro y tipo, retornos, propiedades, callbacks y argumentos genericos. La cobertura comun incluye invariantes del modelo, varianza declarada, parámetros que ocultan otros, clases valor, arrays primitivos, receptores de extensión, anotaciones con arrays, enums y valores anidados, proyecciones, estrellas, anotaciones, nulabilidad anidada, alias simples y genéricos, tipos función suspendidos con receptor, límites múltiples y recursivos, identidad de parámetros, `T & Any`, herencia de métodos y propiedades, sobrecargas, varargs e invocaciones suspendidas. Las pruebas previas de enlace entre módulos se ejecutan conjuntamente.
 

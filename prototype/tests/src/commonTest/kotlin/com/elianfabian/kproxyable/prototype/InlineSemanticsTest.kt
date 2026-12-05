@@ -1,39 +1,41 @@
 package com.elianfabian.kproxyable.prototype
 
+import com.elianfabian.kproxyable.KProxy
+
 import com.elianfabian.kproxyable.ProxyHandler
 import kotlin.coroutines.*
 import kotlin.test.*
 
 internal inline fun <reified T : Any> defaultWrapper(handler: ProxyHandler, before: () -> Unit = {}): T {
     before()
-    return proxy<T>(handler)
+    return KProxy.create<T>(handler)
 }
 private inline fun <reified T : Any> guarded(handler: ProxyHandler, after: () -> Unit): T =
-    try { proxy<T>(handler) } finally { after() }
+    try { KProxy.create<T>(handler) } finally { after() }
 private inline fun <reified T : Any> callbackWrapper(handler: ProxyHandler, noinline before: () -> Unit): T {
     val saved = before
     saved()
-    return proxy<T>(handler)
+    return KProxy.create<T>(handler)
 }
 private inline fun <reified T : Any> receiverWrapper(handler: ProxyHandler, before: () -> Unit): T {
     before()
-    return proxy<T>(handler)
+    return KProxy.create<T>(handler)
 }
 private fun returnFromLambda(): String {
     receiverWrapper<LocalService>(EchoHandler()) { return "returned" }
     error("unreachable")
 }
-private suspend inline fun <reified T : Any> suspendWrapper(handler: ProxyHandler): T = proxy<T>(handler)
+private suspend inline fun <reified T : Any> suspendWrapper(handler: ProxyHandler): T = KProxy.create<T>(handler)
 
 private class MemberWrapper(val events: MutableList<String>) {
     inline fun <reified T : Any> create(handler: ProxyHandler): T {
         events += "member"
-        return proxy<T>(handler)
+        return KProxy.create<T>(handler)
     }
 }
 private suspend inline fun <reified T : Any> pausingWrapper(handler: ProxyHandler, crossinline pause: suspend () -> Unit): T {
     pause()
-    return proxy<T>(handler)
+    return KProxy.create<T>(handler)
 }
 
 class InlineSemanticsTest {

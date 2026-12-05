@@ -16,7 +16,15 @@ import org.jetbrains.kotlin.name.*
 
 internal val PROXY_API_PACKAGES = listOf("com.elianfabian.kproxyable", "com.elianfabian.kproxyable.prototype")
 internal fun IrSimpleFunction.isProxyEntryPoint(): Boolean =
-    PROXY_API_PACKAGES.any { fqNameWhenAvailable?.asString() == "$it.proxy" }
+    fqNameWhenAvailable?.asString() == "com.elianfabian.kproxyable.KProxy.create"
+
+// KProxy is stateless, so its literal singleton receiver needs no runtime access.
+// Expressions returning that singleton can have effects and must run before the handler.
+internal fun preserveProxyReceiver(call: IrCall, replacement: IrExpression): IrExpression {
+    val receiver = call.proxyDispatchReceiver ?: return replacement
+    if (receiver is IrGetObjectValue) return replacement
+    return IrBlockImpl(call.startOffset, call.endOffset, replacement.type, null, listOf(receiver, replacement))
+}
 
 class ProxyRegistrar : ProxyRegistrarBase() {
     override val supportsK2: Boolean = true
@@ -55,12 +63,13 @@ private class ProxyExtension(val configuration: CompilerConfiguration) : IrGener
                     return call
                 }
                 val args = (type as IrSimpleType).arguments.map { it.typeOrNull ?: pluginContext.irBuiltIns.nothingType }
-                return IrConstructorCallImpl.fromSymbolOwner(
+                val construction = IrConstructorCallImpl.fromSymbolOwner(
                     call.startOffset, call.endOffset, target.symbol.typeWith(args), target.constructors.single().symbol,
                 ).apply {
                     args.forEachIndexed { index, arg -> proxyPutTypeArgument(index, arg) }
                     proxyPutValueArgument(0, argument)
                 }
+                return preserveProxyReceiver(call, construction)
             }
         })
     }

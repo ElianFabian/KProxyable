@@ -7,7 +7,7 @@ import kotlin.test.*
 class DynamicTypeTest {
     @Test fun dynamicArgumentsAndResultsKeepTheirMetadata() {
         val handler = RecordingHandler()
-        val service = proxy<DynamicService>(handler)
+        val service = KProxy.create<DynamicService>(handler)
         val input: dynamic = js("({ marker: 7 })")
         assertSame(input as Any?, service.echo(input) as Any?)
         assertNull(service.echo(null) as Any?)

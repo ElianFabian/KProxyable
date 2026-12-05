@@ -75,12 +75,14 @@ $releaseVersion = ((Get-Content (Join-Path $root 'gradle.metadata.properties') |
 $runtimeJar = Join-Path $repository "io/github/elianfabian/kproxyable-runtime-jvm/$releaseVersion/kproxyable-runtime-jvm-$releaseVersion.jar"
 $archive = [System.IO.Compression.ZipFile]::OpenRead($runtimeJar)
 try {
+    if (!$archive.GetEntry('com/elianfabian/kproxyable/KProxy.class')) { throw 'The published runtime is missing the KProxy facade.' }
+    if ($archive.GetEntry('com/elianfabian/kproxyable/DirectProxyKt.class')) { throw 'The published runtime still contains the retired top-level proxy entry point.' }
     $retired = @($archive.Entries | Where-Object { $_.FullName -match '/KProxy(Factory|FactoryKt|Registry)\.class$' })
     if ($retired.Count) { throw 'The published runtime still contains the retired factory or registry API.' }
 } finally {
     $archive.Dispose()
 }
-Write-Host 'PASS published runtime contains no factory or registry API'
+Write-Host 'PASS runtime exposes KProxy without retired entry points'
 $ksp = @{
     '2.0.0' = '2.0.21-1.0.28'
     '2.0.21' = '2.0.21-1.0.28'
@@ -162,7 +164,7 @@ fun expose(handler: ProxyHandler): Service = fixture.library.$bridge<Service>(ha
 package fixture.negative
 import com.elianfabian.kproxyable.*
 interface UnprocessedService
-fun missing(handler: ProxyHandler): UnprocessedService = proxy<UnprocessedService>(handler)
+fun missing(handler: ProxyHandler): UnprocessedService = KProxy.create<UnprocessedService>(handler)
 "@ | Set-Content (Join-Path $missingProxy 'MissingProxy.kt') -Encoding utf8
     foreach ($case in @(
         @{ Name = 'missing-compiler'; Arguments = @('-PdisableCompiler=true', ':without-ksp:compileTestKotlinJvm'); Expected = 'KProxyable direct creation requires' },

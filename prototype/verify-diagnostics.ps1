@@ -13,8 +13,8 @@ if (Test-Path -LiteralPath $fixture) { throw 'Refusing to overwrite an existing 
 Push-Location $repoRoot
 try {
     $cases = @(
-        @{ Declaration = 'class InvalidTarget'; Call = 'proxy<InvalidTarget>(handler)'; Expected = 'Proxy target must be an interface' },
-        @{ Declaration = 'interface InvalidTarget'; Call = 'proxy<InvalidTarget>(handler)'; Expected = 'Missing generated proxy' },
+        @{ Declaration = 'class InvalidTarget'; Call = 'KProxy.create<InvalidTarget>(handler)'; Expected = 'Proxy target must be an interface' },
+        @{ Declaration = 'interface InvalidTarget'; Call = 'KProxy.create<InvalidTarget>(handler)'; Expected = 'Missing generated proxy' },
         @{ Declaration = 'class InvalidTarget'; Call = 'externalWrapper<InvalidTarget>(handler) {}'; Expected = 'Proxy target must be an interface' }
     )
     $fakeBridge = '__kproxy_v1_invalid_' + ('0' * 64)
@@ -26,13 +26,13 @@ try {
         @{ Version = 1; Indices = '0'; Expected = 'Missing or ambiguous proxy bridge' }
     )) {
         $cases += @{
-            Declaration = "@ProxyBridge($($case.Version), `"$fakeBridge`", `"$($case.Indices)`") inline fun <reified T : Any> invalidWrapper(handler: ProxyHandler): T = proxy<T>(handler)"
+            Declaration = "@ProxyBridge($($case.Version), `"$fakeBridge`", `"$($case.Indices)`") inline fun <reified T : Any> invalidWrapper(handler: ProxyHandler): T = KProxy.create<T>(handler)"
             Call = 'invalidWrapper<ExternalService>(handler)'
             Expected = $case.Expected
         }
     }
     $cases += @{
-        Declaration = "inline fun <reified T : Any> $fakeBridge(handler: String, crossinline factory: (ProxyHandler) -> T): T = error(`"fake`")`n@ProxyBridge(1, `"$fakeBridge`", `"0`") inline fun <reified T : Any> invalidWrapper(handler: ProxyHandler): T = proxy<T>(handler)"
+        Declaration = "inline fun <reified T : Any> $fakeBridge(handler: String, crossinline factory: (ProxyHandler) -> T): T = error(`"fake`")`n@ProxyBridge(1, `"$fakeBridge`", `"0`") inline fun <reified T : Any> invalidWrapper(handler: ProxyHandler): T = KProxy.create<T>(handler)"
         Call = 'invalidWrapper<ExternalService>(handler)'
         Expected = 'Incompatible proxy bridge signature'
     }
@@ -40,7 +40,7 @@ try {
     foreach ($case in $cases) {
         $index++
         $task = if ($case.Task) { $case.Task } else { 'compileTestKotlinJvm' }
-        $source = "package com.elianfabian.kproxyable.prototype.negative`nimport com.elianfabian.kproxyable.prototype.*`nimport com.elianfabian.kproxyable.ProxyHandler`n$($case.Declaration)`nfun invalid(handler: ProxyHandler) = $($case.Call)`n"
+        $source = "package com.elianfabian.kproxyable.prototype.negative`nimport com.elianfabian.kproxyable.prototype.*`nimport com.elianfabian.kproxyable.ProxyHandler`nimport com.elianfabian.kproxyable.KProxy`n$($case.Declaration)`nfun invalid(handler: ProxyHandler) = $($case.Call)`n"
         Set-Content -LiteralPath $fixture -Value $source -Encoding utf8
         $prefix = if ($isConsumer) { "prototype-negative-$KotlinVersion" } else { 'prototype-negative' }
         $log = Join-Path $repoRoot "build/$prefix-$index.log"

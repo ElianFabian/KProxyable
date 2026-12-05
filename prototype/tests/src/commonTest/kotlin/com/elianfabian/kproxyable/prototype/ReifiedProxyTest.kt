@@ -1,5 +1,7 @@
 package com.elianfabian.kproxyable.prototype
 
+import com.elianfabian.kproxyable.KProxy
+
 import com.elianfabian.kproxyable.ProxyHandler
 import kotlin.test.*
 
@@ -7,7 +9,7 @@ private inline fun <reified T : Any> first(handler: ProxyHandler, before: () -> 
     before()
     return second<T>(handler)
 }
-private inline fun <reified T : Any> second(handler: ProxyHandler): T = proxy<T>(handler)
+private inline fun <reified T : Any> second(handler: ProxyHandler): T = KProxy.create<T>(handler)
 
 class ReifiedProxyTest {
     @Test fun nestedWrappersPreserveTheirCode() {

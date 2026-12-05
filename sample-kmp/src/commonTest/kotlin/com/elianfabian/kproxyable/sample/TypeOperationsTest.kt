@@ -61,7 +61,7 @@ class TypeOperationsTest {
             override fun onHashCode(): Int = 0
             override fun onToString(): String = "bounds"
         }
-        assertEquals(listOf("ok"), proxy<BoundChild>(handler).inheritedBound(listOf("ok")))
+        assertEquals(listOf("ok"), KProxy.create<BoundChild>(handler).inheritedBound(listOf("ok")))
         val function = assertNotNull(captured)
         val parameter = function.typeParameters.single()
         assertEquals(list(string), parameter.upperBounds.single())

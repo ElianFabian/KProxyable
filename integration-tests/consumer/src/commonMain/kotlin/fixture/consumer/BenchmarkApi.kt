@@ -13,5 +13,5 @@ private val benchmarkHandler = object : ProxyHandler {
     override fun onToString() = "benchmark"
 }
 
-public fun benchmarkDirect(): Any = proxy<Service>(benchmarkHandler)
+public fun benchmarkDirect(): Any = KProxy.create<Service>(benchmarkHandler)
 public fun benchmarkConstructor(): Any = _ServiceProxy(benchmarkHandler)

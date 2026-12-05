@@ -1,6 +1,6 @@
-# Direct creation (2.1.0)
+# Direct creation (development)
 
-`proxy<T>(handler)` is the construction API and requires the compiler plugin.
+The agreed, unreleased `KProxy.create<T>(handler)` is the construction API and requires the compiler plugin.
 Registries, discovery resources and the previous factory API have been removed.
 
 ## Installation
@@ -9,14 +9,14 @@ Run Gradle with JDK 21. The published Gradle plugins target Java 21; the JVM
 runtime targets Java 8 and the compiler artifacts target Java 17.
 
 The interface producer uses KSP and the normal KProxyable plugin. Apply the
-compiler plugin wherever `proxy<T>()` or a wrapper around it is compiled:
+compiler plugin wherever `KProxy.create<T>()` or a wrapper around it is compiled:
 
 ```kotlin
 plugins {
     kotlin("multiplatform") version "2.0.21"
     id("com.google.devtools.ksp") version "2.0.21-1.0.28"
-    id("io.github.elianfabian.kproxyable") version "2.1.0"
-    id("io.github.elianfabian.kproxyable.compiler") version "2.1.0"
+    id("io.github.elianfabian.kproxyable") version "<next-version>"
+    id("io.github.elianfabian.kproxyable.compiler") version "<next-version>"
 }
 ```
 
@@ -24,7 +24,7 @@ plugins {
 @KProxyable
 interface Service { fun findById(id: Long): String }
 
-val service = proxy<Service>(handler)
+val service = KProxy.create<Service>(handler)
 ```
 
 The compiler emits the equivalent of `_ServiceProxy(handler)`. It preserves the
@@ -40,7 +40,7 @@ dependency, so its consumers can resolve those public types.
 ## Inline wrappers and deferred creation
 
 ```kotlin
-inline fun <reified T : Any> intercepted(handler: ProxyHandler): T = proxy<T>(handler)
+inline fun <reified T : Any> intercepted(handler: ProxyHandler): T = KProxy.create<T>(handler)
 inline fun <reified T : Any> deferred(handler: ProxyHandler): () -> T = {
     intercepted<T>(handler)
 }
@@ -51,6 +51,13 @@ The compiler therefore exports an inline helper with an additional factory
 parameter. At a concrete call site it supplies `{ _ServiceProxy(it) }`. Kotlin's
 normal inlining then carries the constructor into the consumer. Deferred lambdas
 capture this factory; they construct the proxy when invoked.
+
+`ProxyBridge` is added to the original inline wrapper in compiled metadata, not
+to the proxied interface. Its `version` identifies the bridge protocol, `name`
+locates the generated helper, and `parameters` lists the zero-based type-parameter
+indices that need constructor functions (`"0"` for the first type parameter).
+Applications do not write this annotation. No additional Kotlin source file is
+created: the compiler exports the helper and annotation in the library binary.
 
 Apply the plugin to both the wrapper producer and its consumers. The helpers are
 binary implementation details and are marked `Deprecated(HIDDEN)` to exclude
@@ -84,7 +91,7 @@ can also use KSP1. Consumers of published interfaces do not require KSP. The 2.0
 the listed combination is tested, rather than a promise about older KSP APIs.
 
 The Gradle plugin selects
-`io.github.elianfabian:kproxyable-compiler-plugin-kotlin-<exact-version>:2.1.0`.
+`io.github.elianfabian:kproxyable-compiler-plugin-kotlin-<exact-version>:<next-version>`.
 Unlisted compiler versions fail during configuration. This is a finite supported
 set, not a promise about every version between the entries or future releases.
 The runtime declares a minimum stdlib dependency of 2.0.0 so a 2.0.0 consumer
@@ -150,15 +157,13 @@ on both this matrix and the existing regression suite. Configuring the matrix
 does not establish that it has passed: inspect the uploaded reports for the
 specific revision being released.
 
-Local verification on 2026-12-05 covered all six listed compilers on Windows:
-73 integration test executions per compiler across JVM, JS/Node, Wasm/Node and
-MinGW (438 total), plus 73 executions with KSP1 on Kotlin 2.0.21. All completed
-without failures, errors or skipped tests. The baseline regression suite also
-passed JS/Wasm browser tests, Windows Native debug and optimized tests, Linux
-Native debug and optimized tests, and Linux metadata tests. Compiler diagnostics,
-external dependency versions, direct-constructor bytecode and the benchmark
-compilation were checked separately. Apple execution belongs to release CI;
-these local results do not replace that gate.
+The unreleased `KProxy.create` API was checked locally on 2026-12-05 against all
+six listed compilers: 93 executions each on JVM, JS/Node, Wasm/Node and MinGW
+(558 total), plus 93 executions using KSP1 on Kotlin 2.0.21. Baseline tests also
+passed in browsers, on Windows Native, and on Linux Native in debug and optimized
+builds. Bytecode checks confirm that concrete calls contain constructor calls.
+Facade aliases, unrelated `create` methods, receiver evaluation order and failures,
+and cross-module deferred construction have explicit integration tests.
 
 ### CI caches and timings
 
@@ -195,7 +200,7 @@ Measurements describe this fixture and do not establish startup or dispatch cost
 
 ## Migration from the prototype
 
-Use the stable runtime package `com.elianfabian.kproxyable.proxy`, and replace the
+Use the stable runtime package `com.elianfabian.kproxyable.KProxy`, and replace the
 prototype Gradle plugin with `io.github.elianfabian.kproxyable.compiler`.
 Canonical compiler sources now live in `kproxyable-compiler-plugin`; the
 `prototype` directory retains compatibility harnesses and historical probes.

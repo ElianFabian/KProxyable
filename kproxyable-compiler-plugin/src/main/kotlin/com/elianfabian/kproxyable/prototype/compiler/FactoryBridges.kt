@@ -194,10 +194,11 @@ internal fun generateFactoryBridges(module: IrModuleFragment, context: IrPluginC
             val callee = call.symbol.owner
             if (callee.isProxyEntryPoint()) {
                 val parameter = scope()[call.proxyGetTypeArgument(0)?.classifierOrNull] ?: return call
-                return builder().irCall(function1.functions.single { it.name.asString() == "invoke" }.symbol, call.type).apply {
+                val invocation = builder().irCall(function1.functions.single { it.name.asString() == "invoke" }.symbol, call.type).apply {
                     proxyDispatchReceiver = builder().irGet(parameter)
                     proxyPutValueArgument(0, call.proxyGetValueArgument(0))
                 }
+                return preserveProxyReceiver(call, invocation)
             }
             val info = infos[callee] ?: metadata(callee) ?: return call
             val types = info.indices.map { call.proxyGetTypeArgument(it)!! }

@@ -25,16 +25,21 @@ public interface Shapes {
     public fun suspended(block: suspend (Int) -> String)
     public fun nested(block: (suspend () -> Unit) -> Unit)
 }
-public inline fun <reified T : Any> intercepted(handler: ProxyHandler): T = proxy<T>(handler)
+public inline fun <reified T : Any> intercepted(handler: ProxyHandler): T = KProxy.create<T>(handler)
+
+public inline fun <reified T : Any> deferredViaFacade(
+    crossinline receiver: () -> KProxy,
+    crossinline handler: () -> ProxyHandler,
+): () -> T = { receiver().create<T>(handler()) }
 public enum class WrapperMode { DIRECT }
 @Target(AnnotationTarget.FUNCTION)
 @Retention(AnnotationRetention.BINARY)
 public annotation class WrapperMetadata(public val mode: WrapperMode)
 @WrapperMetadata(WrapperMode.DIRECT)
 @kotlin.jvm.JvmName("renamedWrapperJvm")
-public inline fun <reified T : Any> decorated(handler: ProxyHandler): T = proxy<T>(handler)
+public inline fun <reified T : Any> decorated(handler: ProxyHandler): T = KProxy.create<T>(handler)
 public inline fun <reified T : Any> deferred(handler: ProxyHandler): () -> T = { intercepted<T>(handler) }
-public inline val <reified T : Any> Pair<ProxyHandler, T?>.intercepted: T get() = proxy<T>(first)
+public inline val <reified T : Any> Pair<ProxyHandler, T?>.intercepted: T get() = KProxy.create<T>(first)
 public class Builder {
-    public operator inline fun <reified T : Any> invoke(handler: ProxyHandler): T = proxy<T>(handler)
+    public operator inline fun <reified T : Any> invoke(handler: ProxyHandler): T = KProxy.create<T>(handler)
 }
