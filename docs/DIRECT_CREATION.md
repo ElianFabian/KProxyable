@@ -5,6 +5,9 @@ Registries, discovery resources and the previous factory API have been removed.
 
 ## Installation
 
+Run Gradle with JDK 21. The published Gradle plugins target Java 21; the JVM
+runtime targets Java 8 and the compiler artifacts target Java 17.
+
 The interface producer uses KSP and the normal KProxyable plugin. Apply the
 compiler plugin wherever `proxy<T>()` or a wrapper around it is compiled:
 
