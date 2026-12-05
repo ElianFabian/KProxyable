@@ -1,8 +1,5 @@
 # KProxyable
 
-> Development API: `KProxy.create<T>(handler)` is not released yet.
-> Version 2.1.0 uses `proxy<T>(handler)`; see its [released documentation](https://github.com/ElianFabian/KProxyable/tree/2.1.0).
-
 Compile-time proxies for Kotlin Multiplatform. KSP generates interface implementations;
 the compiler plugin turns `KProxy.create<T>(handler)` into a direct constructor call.
 Methods, suspend functions, properties and `Any` operations delegate to your handler.
@@ -16,8 +13,8 @@ Use a [supported exact Kotlin compiler and KSP pairing](docs/DIRECT_CREATION.md#
 plugins {
     kotlin("multiplatform") version "2.0.21"
     id("com.google.devtools.ksp") version "2.0.21-1.0.28"
-    id("io.github.elianfabian.kproxyable") version "<next-version>"
-    id("io.github.elianfabian.kproxyable.compiler") version "<next-version>"
+    id("io.github.elianfabian.kproxyable") version "3.0.0"
+    id("io.github.elianfabian.kproxyable.compiler") version "3.0.0"
 }
 kotlin { jvm() } // Add js(), wasmJs(), or Native targets as needed.
 ```

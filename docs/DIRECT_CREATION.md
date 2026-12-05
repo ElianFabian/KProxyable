@@ -1,6 +1,6 @@
-# Direct creation (development)
+# Direct creation (3.0.0)
 
-The agreed, unreleased `KProxy.create<T>(handler)` is the construction API and requires the compiler plugin.
+`KProxy.create<T>(handler)` is the construction API and requires the compiler plugin.
 Registries, discovery resources and the previous factory API have been removed.
 
 ## Installation
@@ -15,8 +15,8 @@ compiler plugin wherever `KProxy.create<T>()` or a wrapper around it is compiled
 plugins {
     kotlin("multiplatform") version "2.0.21"
     id("com.google.devtools.ksp") version "2.0.21-1.0.28"
-    id("io.github.elianfabian.kproxyable") version "<next-version>"
-    id("io.github.elianfabian.kproxyable.compiler") version "<next-version>"
+    id("io.github.elianfabian.kproxyable") version "3.0.0"
+    id("io.github.elianfabian.kproxyable.compiler") version "3.0.0"
 }
 ```
 
@@ -91,7 +91,7 @@ can also use KSP1. Consumers of published interfaces do not require KSP. The 2.0
 the listed combination is tested, rather than a promise about older KSP APIs.
 
 The Gradle plugin selects
-`io.github.elianfabian:kproxyable-compiler-plugin-kotlin-<exact-version>:<next-version>`.
+`io.github.elianfabian:kproxyable-compiler-plugin-kotlin-<exact-version>:3.0.0`.
 Unlisted compiler versions fail during configuration. This is a finite supported
 set, not a promise about every version between the entries or future releases.
 The runtime declares a minimum stdlib dependency of 2.0.0 so a 2.0.0 consumer
@@ -157,7 +157,7 @@ on both this matrix and the existing regression suite. Configuring the matrix
 does not establish that it has passed: inspect the uploaded reports for the
 specific revision being released.
 
-The unreleased `KProxy.create` API was checked locally on 2026-12-05 against all
+The `KProxy.create` API was checked locally on 2026-12-05 against all
 six listed compilers: 93 executions each on JVM, JS/Node, Wasm/Node and MinGW
 (558 total), plus 93 executions using KSP1 on Kotlin 2.0.21. Baseline tests also
 passed in browsers, on Windows Native, and on Linux Native in debug and optimized
@@ -167,7 +167,9 @@ and cross-module deferred construction have explicit integration tests.
 
 ### CI caches and timings
 
-All test jobs and the publication job restore Gradle state and `~/.konan`.
+Test jobs restore Gradle state and `~/.konan`. The publication job builds in a
+fresh environment: restoring its caches took 13 minutes 33 seconds in the 2.1.0
+release, exceeding the time spent publishing.
 Native cache keys separate the host OS, architecture and compiler set. A cache
 miss is supported; integration test tasks still execute, and their
 results remain excluded from the build cache. The test matrix is unchanged.
